@@ -1,93 +1,255 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, TextInput, ScrollView, StyleSheet } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator, Alert, KeyboardAvoidingView, Platform, SafeAreaView,
+  ScrollView, Share, StatusBar, StyleSheet, Text, TextInput,
+  TouchableOpacity, View
+} from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const STORAGE_KEY = '@chispa/ideas/v1';
+const CATEGORIES = ['Todas','Dibujo','Pintura','Música','Escritura','Fotografía','Diseño','Danza','Teatro','Artesanía','Digital'];
+const PROMPTS = {
+  Dibujo: ['Dibuja un lugar que solo exista en tus recuerdos.','Diseña un personaje usando tres formas geométricas.','Ilustra una emoción sin dibujar rostros.','Dibuja un objeto cotidiano como si fuera extraordinario.'],
+  Pintura: ['Pinta el sonido de una canción sin representar instrumentos.','Crea un paisaje con una paleta de solo tres colores.','Representa la calma usando colores intensos.','Pinta una escena desde el punto de vista de una hormiga.'],
+  Música: ['Compón una melodía que empiece con una pregunta.','Crea un ritmo usando sonidos de tu entorno.','Escribe un coro sobre un recuerdo pequeño.','Mezcla dos estilos musicales que parezcan opuestos.'],
+  Escritura: ['Escribe una historia donde el objeto principal tenga un secreto.','Describe una despedida sin usar la palabra adiós.','Cuenta un día normal desde la perspectiva de un edificio.','Escribe diez líneas que comiencen con “Y si…”.'],
+  Fotografía: ['Fotografía algo común desde un ángulo inesperado.','Cuenta una historia en tres fotografías.','Busca formas y sombras que parezcan letras.','Retrata un color sin fotografiar objetos obvios.'],
+  Diseño: ['Rediseña un objeto cotidiano para alguien del futuro.','Crea una identidad visual para una emoción.','Diseña un cartel usando solo tipografía y espacio.','Combina dos estilos visuales que nunca juntarías.'],
+  Danza: ['Crea una secuencia de movimientos inspirada en el agua.','Baila una emoción cambiando solo la velocidad.','Inventa un movimiento para un sonido cotidiano.','Cuenta una historia sin desplazarte del sitio.'],
+  Teatro: ['Improvisa una escena en la que nadie dice la verdad.','Interpreta una emoción usando solo las manos.','Crea un personaje a partir de una forma de caminar.','Representa una discusión entre dos objetos.'],
+  Artesanía: ['Transforma un material reciclado en algo inesperado.','Crea una pieza inspirada en una textura natural.','Construye algo útil con solo tres materiales.','Haz una miniatura de un lugar imaginario.'],
+  Digital: ['Crea una criatura combinando naturaleza y tecnología.','Diseña una interfaz para una emoción.','Haz una obra digital sin usar tu herramienta habitual.','Convierte una fotografía en un mundo fantástico.'],
+  Todas: ['Crea algo que represente la libertad usando colores inesperados.','Imagina un mundo donde los sueños se convierten en objetos.','Combina naturaleza y tecnología en una sola obra.','Representa la nostalgia sin utilizar palabras.','Crea algo hermoso utilizando solamente tres elementos.','Haz una obra sin usar tu herramienta favorita.','Convierte un error en el centro de tu creación.']
+};
+const EXERCISES = [
+  {title:'Creación sin juicio',time:'5 min',body:'Crea durante cinco minutos sin borrar, corregir ni juzgar. La meta es avanzar, no lograr una obra perfecta.'},
+  {title:'Cambio de perspectiva',time:'7 min',body:'Elige un objeto cercano e imagina cómo lo vería un niño, un gigante y alguien del futuro. Crea desde una de esas miradas.'},
+  {title:'Restricción creativa',time:'10 min',body:'Crea algo usando solo tres elementos, tres colores o tres sonidos. Una limitación puede abrir caminos nuevos.'},
+  {title:'Asociaciones inesperadas',time:'5 min',body:'Escribe cinco palabras al azar y conecta al menos tres en una sola idea u obra.'},
+  {title:'Copia para transformar',time:'10 min',body:'Observa una obra que admires. No la copies: identifica un recurso que te guste y úsalo para crear algo completamente distinto.'},
+  {title:'Una idea, tres versiones',time:'10 min',body:'Toma una idea sencilla y haz tres versiones: una exagerada, una minimalista y una imposible.'}
+];
 
 export default function App() {
-  const [page, setPage] = useState('Inicio');
-  const [idea, setIdea] = useState('');
-  const [result, setResult] = useState('');
-  const [saved, setSaved] = useState([]);
+  const [page,setPage] = useState('Inicio');
+  const [category,setCategory] = useState('Todas');
+  const [brief,setBrief] = useState('');
+  const [result,setResult] = useState('');
+  const [resultCategory,setResultCategory] = useState('Todas');
+  const [saved,setSaved] = useState([]);
+  const [note,setNote] = useState('');
+  const [search,setSearch] = useState('');
+  const [exerciseIndex,setExerciseIndex] = useState(0);
+  const [loading,setLoading] = useState(true);
+  const [storageError,setStorageError] = useState(false);
 
-  const generate = () => {
-    const ideas = [
-      'Crea una obra que represente la libertad usando colores inesperados.',
-      'Imagina un mundo donde los sueños se convierten en objetos.',
-      'Combina la naturaleza con tecnología futurista.',
-      'Representa la nostalgia sin utilizar palabras.',
-      'Crea algo hermoso utilizando solamente tres elementos.'
-    ];
-    setResult(ideas[Math.floor(Math.random() * ideas.length)]);
+  useEffect(() => {
+    let active = true;
+    AsyncStorage.getItem(STORAGE_KEY).then(raw => {
+      if (!active) return;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSaved(parsed);
+      }
+    }).catch(() => { if(active) setStorageError(true); })
+      .finally(() => { if(active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    AsyncStorage.setItem(STORAGE_KEY,JSON.stringify(saved))
+      .catch(() => setStorageError(true));
+  },[saved,loading]);
+
+  const makeIdea = () => {
+    const pool = PROMPTS[category] || PROMPTS.Todas;
+    const prompt = pool[Math.floor(Math.random()*pool.length)];
+    const extra = brief.trim() ? ' Enfócate en: '+brief.trim()+'.' : '';
+    setResult(prompt+extra);
+    setResultCategory(category);
   };
-
-  const button = (label, action) => (
-    <TouchableOpacity style={s.button} onPress={action}>
-      <Text style={s.buttonText}>{label}</Text>
+  const saveIdea = () => {
+    if (!result) return;
+    if (saved.some(item => item.text === result)) {
+      Alert.alert('Ya está guardada','Esta idea ya está en tu cuaderno.');
+      return;
+    }
+    setSaved([{id:String(Date.now()),text:result,category:resultCategory,date:new Date().toISOString()},...saved]);
+    Alert.alert('Guardada','Tu idea ya está en Mi cuaderno. ✨');
+  };
+  const addNote = () => {
+    const value=note.trim();
+    if(!value) { Alert.alert('Escribe tu idea','Añade una frase antes de guardarla.'); return; }
+    setSaved([{id:String(Date.now()),text:value,category:'Idea propia',date:new Date().toISOString()},...saved]);
+    setNote('');
+  };
+  const removeIdea = id => Alert.alert('Eliminar idea','¿Quieres quitarla de tu cuaderno?',[
+    {text:'Cancelar',style:'cancel'},
+    {text:'Eliminar',style:'destructive',onPress:()=>setSaved(old=>old.filter(item=>item.id!==id))}
+  ]);
+  const shareIdea = async text => {
+    try { await Share.share({message:text+' — CHISPA'}); } catch(e) { Alert.alert('No se pudo compartir','Inténtalo de nuevo.'); }
+  };
+  const filtered = useMemo(()=>saved.filter(item=>item.text.toLowerCase().includes(search.toLowerCase())),[saved,search]);
+  const button = (label,action,secondary=false) => (
+    <TouchableOpacity accessibilityRole="button" activeOpacity={0.82} style={[styles.button,secondary&&styles.secondary]} onPress={action}>
+      <Text style={[styles.buttonText,secondary&&styles.secondaryText]}>{label}</Text>
     </TouchableOpacity>
   );
+  const nav = [{id:'Inicio',icon:'⌂',label:'Inicio'},{id:'Ideas',icon:'✦',label:'Ideas'},{id:'Ejercicios',icon:'◈',label:'Retos'},{id:'Cuaderno',icon:'▤',label:'Cuaderno'}];
+  const heading = (title,sub) => <View style={styles.sectionHead}><Text style={styles.h1}>{title}</Text>{sub?<Text style={styles.muted}>{sub}</Text>:null}</View>;
 
   return (
-    <View style={s.container}>
-      <Text style={s.logo}>CHISPA<Text style={{color:'#D49AFF'}}>.</Text></Text>
-      <Text style={s.subtitle}>ENCIENDE TU CREATIVIDAD</Text>
-      <ScrollView style={{flex:1}}>
-        {page === 'Inicio' && <>
-          <View style={s.hero}>
-            <Text style={s.title}>¡Hola, artista! ✨</Text>
-            <Text style={s.text}>Tu próxima gran idea puede comenzar aquí.</Text>
-            {button('✦ Encontrar inspiración', generate)}
-          </View>
-          <Text style={s.heading}>Explora tu creatividad</Text>
-          {button('💡 Generador de ideas', () => setPage('Ideas'))}
-          {button('🧠 Ejercicios creativos', () => setPage('Ejercicios'))}
-          {button('📓 Mi cuaderno', () => setPage('Guardadas'))}
-        </>}
-        {page === 'Ideas' && <>
-          <Text style={s.heading}>Generador de ideas 💡</Text>
-          <Text style={s.text}>¿Qué te gustaría crear?</Text>
-          <TextInput style={s.input} placeholder="Escribe lo que tienes en mente..." placeholderTextColor="#A99AB8" value={idea} onChangeText={setIdea} />
-          {button('Generar inspiración ✨', generate)}
-          {result !== '' && <View style={s.card}>
-            <Text style={s.heading}>Tu nueva chispa</Text>
-            <Text style={s.text}>{result}</Text>
-            {button('Guardar idea', () => setSaved([...saved, result]))}
-          </View>}
-        </>}
-        {page === 'Ejercicios' && <>
-          <Text style={s.heading}>Desbloquea tu mente 🧠</Text>
-          <View style={s.card}>
-            <Text style={s.title}>Reto de 5 minutos</Text>
-            <Text style={s.text}>Crea algo sin borrar, corregir ni juzgar. Deja que tu imaginación tome el control.</Text>
-            {button('Nuevo desafío', generate)}
-            {result !== '' && <Text style={s.text}>{result}</Text>}
-          </View>
-        </>}
-        {page === 'Guardadas' && <>
-          <Text style={s.heading}>Mi cuaderno 📓</Text>
-          {saved.length === 0 ? <Text style={s.text}>Todavía no tienes ideas guardadas.</Text> : saved.map((item, index) => (
-            <View style={s.card} key={index}><Text style={s.text}>{item}</Text></View>
-          ))}
-        </>}
-      </ScrollView>
-      <View style={s.nav}>
-        {['Inicio','Ideas','Ejercicios','Guardadas'].map(p => (
-          <TouchableOpacity key={p} onPress={() => setPage(p)}><Text style={s.navText}>{p}</Text></TouchableOpacity>
-        ))}
+    <SafeAreaView style={styles.safe}>
+      <StatusBar barStyle="light-content" backgroundColor="#130D1D"/>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <View><Text style={styles.logo}>CHISPA<Text style={styles.logoDot}>.</Text></Text><Text style={styles.tagline}>ENCIENDE TU CREATIVIDAD</Text></View>
+          <View style={styles.headerMark}><Text style={styles.headerMarkText}>✦</Text></View>
+        </View>
+        <KeyboardAvoidingView style={styles.body} behavior={Platform.OS==='ios'?'padding':undefined}>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {page==='Inicio' && <>
+              <View style={styles.hero}>
+                <Text style={styles.eyebrow}>TU ESPACIO CREATIVO</Text>
+                <Text style={styles.heroTitle}>Toda gran obra comienza con una chispa.</Text>
+                <Text style={styles.heroText}>Explora ideas, rompe la rutina y vuelve a crear a tu manera.</Text>
+                {button('✦  Generar una idea',()=>{setPage('Ideas');makeIdea();})}
+                <Text style={styles.heroFoot}>Sin presión. Sin reglas. Empieza por probar.</Text>
+              </View>
+              <View style={styles.statRow}>
+                <View style={styles.stat}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>Ideas guardadas</Text></View>
+                <View style={styles.stat}><Text style={styles.statNumber}>10</Text><Text style={styles.statLabel}>Disciplinas creativas</Text></View>
+                <View style={styles.stat}><Text style={styles.statNumber}>∞</Text><Text style={styles.statLabel}>Formas de crear</Text></View>
+              </View>
+              {heading('Explora CHISPA','Pequeños pasos para volver a crear.')}
+              <TouchableOpacity style={styles.feature} onPress={()=>setPage('Ideas')}><Text style={styles.featureIcon}>💡</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Generador de ideas</Text><Text style={styles.featureText}>Encuentra un punto de partida para tu próxima obra.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.feature} onPress={()=>setPage('Ejercicios')}><Text style={styles.featureIcon}>🧠</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Retos creativos</Text><Text style={styles.featureText}>Ejercicios breves para salir de la rutina.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
+              <TouchableOpacity style={styles.feature} onPress={()=>setPage('Cuaderno')}><Text style={styles.featureIcon}>📓</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Mi cuaderno</Text><Text style={styles.featureText}>Conserva tus ideas y vuelve a ellas cuando quieras.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
+              <Text style={styles.footer}>CHISPA · Tu creatividad, a tu ritmo.</Text>
+            </>}
+            {page==='Ideas' && <>
+              {heading('Generador de ideas','Una chispa puede convertirse en cualquier cosa.')}
+              <Text style={styles.label}>¿Qué tipo de creación quieres explorar?</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                {CATEGORIES.map(item=><TouchableOpacity key={item} onPress={()=>setCategory(item)} style={[styles.chip,category===item&&styles.chipActive]}><Text style={[styles.chipText,category===item&&styles.chipTextActive]}>{item}</Text></TouchableOpacity>)}
+              </ScrollView>
+              <Text style={styles.label}>Añade un tema (opcional)</Text>
+              <TextInput value={brief} onChangeText={setBrief} placeholder="Ej. el mar, la nostalgia, el futuro..." placeholderTextColor="#8F829E" style={styles.input} maxLength={100} returnKeyType="done"/>
+              {button('Crear una nueva chispa ✨',makeIdea)}
+              {result!==''&&<View style={styles.resultCard}>
+                <Text style={styles.eyebrow}>TU PUNTO DE PARTIDA · {resultCategory.toUpperCase()}</Text>
+                <Text style={styles.resultText}>{result}</Text>
+                {button('Guardar en mi cuaderno',saveIdea)}
+                {button('Probar otra idea ↻',makeIdea,true)}
+              </View>}
+              <Text style={styles.smallPrint}>Las ideas se generan dentro de la app; no necesitas conexión a internet.</Text>
+            </>}
+            {page==='Ejercicios' && <>
+              {heading('Retos creativos','Ejercicios cortos para activar nuevas conexiones.')}
+              <View style={styles.exerciseCard}>
+                <Text style={styles.eyebrow}>RETO {exerciseIndex+1} DE {EXERCISES.length} · {EXERCISES[exerciseIndex].time}</Text>
+                <Text style={styles.exerciseTitle}>{EXERCISES[exerciseIndex].title}</Text>
+                <Text style={styles.exerciseText}>{EXERCISES[exerciseIndex].body}</Text>
+                <View style={styles.tip}><Text style={styles.tipText}>✦  Consejo: no busques hacerlo perfecto. Busca empezar.</Text></View>
+                {button('Siguiente reto →',()=>setExerciseIndex((exerciseIndex+1)%EXERCISES.length))}
+                {button('Guardar este reto',()=>{const ex=EXERCISES[exerciseIndex];setSaved([{id:String(Date.now()),text:ex.title+': '+ex.body,category:'Reto creativo',date:new Date().toISOString()},...saved]);Alert.alert('Reto guardado','Lo encontrarás en tu cuaderno.');},true)}
+              </View>
+              <Text style={styles.smallPrint}>Puedes repetir cualquier reto las veces que quieras.</Text>
+            </>}
+            {page==='Cuaderno' && <>
+              {heading('Mi cuaderno','Tus ideas son tuyas. Guárdalas y hazlas crecer.')}
+              <View style={styles.noteCard}>
+                <Text style={styles.label}>Escribe una idea propia</Text>
+                <TextInput value={note} onChangeText={setNote} placeholder="Una imagen, una frase, un proyecto..." placeholderTextColor="#8F829E" style={[styles.input,styles.multiline]} multiline maxLength={500} textAlignVertical="top"/>
+                {button('Guardar mi idea',addNote)}
+              </View>
+              <Text style={styles.listTitle}>{saved.length} {saved.length===1?'idea guardada':'ideas guardadas'}</Text>
+              <TextInput value={search} onChangeText={setSearch} placeholder="Buscar en mi cuaderno..." placeholderTextColor="#8F829E" style={styles.input}/>
+              {loading?<ActivityIndicator color="#D6A5FF" style={{margin:25}}/>:filtered.length===0?<View style={styles.empty}><Text style={styles.emptyIcon}>✧</Text><Text style={styles.emptyTitle}>{saved.length===0?'Tu cuaderno está esperando':'No encontramos esa idea'}</Text><Text style={styles.muted}>{saved.length===0?'Guarda una chispa del generador o escribe tu propia idea.':'Prueba con otra palabra.'}</Text></View>:filtered.map(item=><View style={styles.savedCard} key={item.id}>
+                <Text style={styles.savedCategory}>{item.category||'Idea'}</Text><Text style={styles.savedText}>{item.text}</Text>
+                <View style={styles.actions}><TouchableOpacity onPress={()=>shareIdea(item.text)}><Text style={styles.actionText}>Compartir ↗</Text></TouchableOpacity><TouchableOpacity onPress={()=>removeIdea(item.id)}><Text style={styles.deleteText}>Eliminar</Text></TouchableOpacity></View>
+              </View>)}
+              {storageError&&<Text style={styles.warning}>No se pudo guardar en este momento. Comprueba el almacenamiento del dispositivo.</Text>}
+            </>}
+          </ScrollView>
+        </KeyboardAvoidingView>
+        <View style={styles.nav}>
+          {nav.map(item=><TouchableOpacity key={item.id} onPress={()=>setPage(item.id)} style={styles.navItem} accessibilityRole="button" accessibilityState={{selected:page===item.id}}><Text style={[styles.navIcon,page===item.id&&styles.navSelected]}>{item.icon}</Text><Text style={[styles.navLabel,page===item.id&&styles.navSelected]}>{item.label}</Text><View style={[styles.navLine,page===item.id&&styles.navLineActive]}/></TouchableOpacity>)}
+        </View>
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({
-  container: { flex:1, backgroundColor:'#171020', paddingTop:45, paddingHorizontal:18 },
-  logo: { color:'white', fontSize:30, fontWeight:'900', letterSpacing:3 },
-  subtitle: { color:'#B99ACD', fontSize:10, letterSpacing:2, marginBottom:25 },
-  hero: { backgroundColor:'#302044', padding:22, borderRadius:22, marginBottom:25 },
-  title: { color:'white', fontSize:24, fontWeight:'bold', marginBottom:12 },
-  heading: { color:'white', fontSize:21, fontWeight:'bold', marginVertical:15 },
-  text: { color:'#DED2E8', fontSize:15, lineHeight:24, marginVertical:8 },
-  button: { backgroundColor:'#C58BFF', padding:15, borderRadius:13, marginVertical:8, alignItems:'center' },
-  buttonText: { color:'#24142F', fontWeight:'bold' },
-  input: { backgroundColor:'#302044', color:'white', padding:15, borderRadius:12, marginVertical:15 },
-  card: { backgroundColor:'#302044', padding:18, borderRadius:17, marginVertical:12 },
-  nav: { flexDirection:'row', justifyContent:'space-around', paddingVertical:17, borderTopWidth:1, borderColor:'#493653' },
-  navText: { color:'#D4B4F2', fontSize:11, fontWeight:'bold' }
+const styles=StyleSheet.create({
+  safe:{flex:1,backgroundColor:'#130D1D'},
+  container:{flex:1,backgroundColor:'#130D1D'},
+  header:{paddingHorizontal:22,paddingTop:10,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  logo:{fontSize:29,fontWeight:'900',letterSpacing:3,color:'#FFF'},
+  logoDot:{color:'#D6A5FF'},
+  tagline:{fontSize:9,letterSpacing:2.2,color:'#A998B9',marginTop:3},
+  headerMark:{width:39,height:39,borderRadius:14,backgroundColor:'#2C1E3A',alignItems:'center',justifyContent:'center'},
+  headerMarkText:{fontSize:23,color:'#D6A5FF'},
+  body:{flex:1},
+  content:{paddingHorizontal:20,paddingBottom:24},
+  hero:{backgroundColor:'#2B1D39',borderRadius:25,padding:23,marginTop:8,marginBottom:18,borderWidth:1,borderColor:'#49345B'},
+  eyebrow:{fontSize:10,letterSpacing:1.8,fontWeight:'800',color:'#D6A5FF',marginBottom:12},
+  heroTitle:{fontSize:30,lineHeight:36,fontWeight:'800',color:'#FFF',marginBottom:12},
+  heroText:{fontSize:15,lineHeight:24,color:'#D8CBE2',marginBottom:14},
+  heroFoot:{fontSize:11,color:'#B9A6C8',textAlign:'center',marginTop:12},
+  button:{backgroundColor:'#D6A5FF',borderRadius:14,paddingVertical:15,paddingHorizontal:17,alignItems:'center',justifyContent:'center',marginTop:10},
+  buttonText:{color:'#24152F',fontSize:14,fontWeight:'800'},
+  secondary:{backgroundColor:'#3B2A4A',borderWidth:1,borderColor:'#624879'},
+  secondaryText:{color:'#E8D7F5'},
+  statRow:{flexDirection:'row',gap:8,marginBottom:15},
+  stat:{flex:1,backgroundColor:'#21172D',borderRadius:15,paddingVertical:14,alignItems:'center'},
+  statNumber:{fontSize:20,fontWeight:'800',color:'#FFF'},
+  statLabel:{fontSize:9,color:'#B9A6C8',marginTop:4,textAlign:'center'},
+  sectionHead:{marginTop:17,marginBottom:10},
+  h1:{fontSize:25,fontWeight:'800',color:'#FFF',marginBottom:6},
+  muted:{fontSize:13,lineHeight:20,color:'#B9A9C6'},
+  feature:{flexDirection:'row',alignItems:'center',backgroundColor:'#21172D',padding:15,borderRadius:17,marginVertical:6,borderWidth:1,borderColor:'#382844'},
+  featureIcon:{fontSize:25,marginRight:13},
+  featureCopy:{flex:1},
+  featureTitle:{fontSize:15,fontWeight:'800',color:'#FFF',marginBottom:4},
+  featureText:{fontSize:12,lineHeight:18,color:'#B9A9C6'},
+  chevron:{fontSize:27,color:'#D6A5FF',marginLeft:8},
+  footer:{textAlign:'center',fontSize:10,color:'#8D7B9C',marginTop:22,marginBottom:12},
+  label:{fontSize:13,fontWeight:'700',color:'#E9DDF2',marginTop:16,marginBottom:9},
+  chips:{gap:8,paddingBottom:8},
+  chip:{paddingVertical:9,paddingHorizontal:14,borderRadius:30,backgroundColor:'#24192F',borderWidth:1,borderColor:'#463351'},
+  chipActive:{backgroundColor:'#D6A5FF',borderColor:'#D6A5FF'},
+  chipText:{fontSize:12,color:'#D5C6E0'},
+  chipTextActive:{color:'#24152F',fontWeight:'800'},
+  input:{backgroundColor:'#21172D',borderRadius:13,paddingHorizontal:15,paddingVertical:14,color:'#FFF',fontSize:14,borderWidth:1,borderColor:'#44334F',marginTop:3},
+  resultCard:{backgroundColor:'#2B1D39',padding:20,borderRadius:20,marginTop:22,borderWidth:1,borderColor:'#5A416D'},
+  resultText:{fontSize:20,lineHeight:30,fontWeight:'700',color:'#FFF',marginVertical:8},
+  smallPrint:{fontSize:11,lineHeight:17,color:'#94839F',textAlign:'center',marginTop:15},
+  exerciseCard:{backgroundColor:'#2B1D39',padding:22,borderRadius:22,marginTop:10,borderWidth:1,borderColor:'#49345B'},
+  exerciseTitle:{fontSize:25,fontWeight:'800',color:'#FFF',marginBottom:13},
+  exerciseText:{fontSize:16,lineHeight:27,color:'#E0D4E9'},
+  tip:{backgroundColor:'#21172D',padding:13,borderRadius:12,marginTop:18},
+  tipText:{fontSize:12,lineHeight:19,color:'#D6B8EF'},
+  noteCard:{backgroundColor:'#21172D',padding:16,borderRadius:17,marginTop:8},
+  multiline:{minHeight:100},
+  listTitle:{fontSize:16,fontWeight:'800',color:'#FFF',marginTop:24,marginBottom:8},
+  empty:{alignItems:'center',paddingVertical:35,paddingHorizontal:15},
+  emptyIcon:{fontSize:38,color:'#D6A5FF',marginBottom:8},
+  emptyTitle:{fontSize:16,fontWeight:'800',color:'#FFF',marginBottom:7},
+  savedCard:{backgroundColor:'#21172D',padding:16,borderRadius:16,marginVertical:6,borderWidth:1,borderColor:'#382844'},
+  savedCategory:{fontSize:10,letterSpacing:1.3,textTransform:'uppercase',fontWeight:'800',color:'#D6A5FF',marginBottom:8},
+  savedText:{fontSize:15,lineHeight:23,color:'#F1EAF5'},
+  actions:{flexDirection:'row',justifyContent:'space-between',marginTop:16,paddingTop:12,borderTopWidth:1,borderColor:'#403149'},
+  actionText:{fontSize:12,fontWeight:'700',color:'#D6A5FF'},
+  deleteText:{fontSize:12,fontWeight:'700',color:'#E6A2A2'},
+  warning:{color:'#F0B5B5',fontSize:12,lineHeight:18,marginTop:12},
+  nav:{flexDirection:'row',backgroundColor:'#1B1325',borderTopWidth:1,borderColor:'#382844',paddingTop:9,paddingBottom:Platform.OS==='ios'?4:9},
+  navItem:{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:4},
+  navIcon:{fontSize:19,color:'#8F809C'},
+  navLabel:{fontSize:10,color:'#9F90AC',marginTop:3,fontWeight:'700'},
+  navSelected:{color:'#D6A5FF'},
+  navLine:{height:2,width:18,borderRadius:2,backgroundColor:'transparent',marginTop:5},
+  navLineActive:{backgroundColor:'#D6A5FF'}
 });
