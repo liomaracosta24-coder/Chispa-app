@@ -1,12 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator, Alert, KeyboardAvoidingView, Platform, SafeAreaView,
-  ScrollView, Share, StatusBar, StyleSheet, Text, TextInput,
+  ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, Image,
   TouchableOpacity, View
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as ImagePicker from 'expo-image-picker';
 
 const STORAGE_KEY = '@chispa/ideas/v1';
+const POSTS_KEY = '@chispa/community/posts/v1';
 const CATEGORIES = ['Todas','Dibujo','Pintura','Música','Escritura','Fotografía','Diseño','Danza','Teatro','Artesanía','Digital','Tatuador'];
 const PROMPTS = {
   Dibujo: ['Dibuja un lugar que solo exista en tus recuerdos.','Diseña un personaje usando tres formas geométricas.','Ilustra una emoción sin dibujar rostros.','Dibuja un objeto cotidiano como si fuera extraordinario.'],
@@ -43,6 +45,10 @@ export default function App() {
   const [exerciseIndex,setExerciseIndex] = useState(0);
   const [loading,setLoading] = useState(true);
   const [storageError,setStorageError] = useState(false);
+  const [posts,setPosts] = useState([]);
+  const [postImage,setPostImage] = useState(null);
+  const [postCaption,setPostCaption] = useState('');
+  const [postCategory,setPostCategory] = useState('Dibujo');
 
   useEffect(() => {
     let active = true;
@@ -63,6 +69,21 @@ export default function App() {
       .catch(() => setStorageError(true));
   },[saved,loading]);
 
+  const choosePhoto = async (camera=false) => {
+    try {
+      const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if(!permission.granted){Alert.alert('Permiso necesario','Debes permitir el acceso para continuar.');return;}
+      const options={mediaTypes:['images'],allowsEditing:true,aspect:[4,5],quality:0.75};
+      const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+      if(!result.canceled && result.assets?.[0]?.uri) setPostImage(result.assets[0].uri);
+    } catch(e){Alert.alert('No se pudo abrir la cámara','Inténtalo nuevamente.');}
+  };
+  const publishPost = () => {
+    if(!postImage){Alert.alert('Agrega una foto','Toma una foto o elige una imagen de tu galería.');return;}
+    setPosts(old=>[{id:String(Date.now()),image:postImage,caption:postCaption.trim(),category:postCategory,createdAt:new Date().toISOString(),ratings:[]},...old]);
+    setPostImage(null);setPostCaption('');setPage('Comunidad');
+  };
+  const ratePost = (id,score) => setPosts(old=>old.map(post=>post.id===id?{...post,ratings:[...(post.ratings||[]).filter(r=>r.device!=='local'),{device:'local',score}]}:post));
   const makeIdea = () => {
     const pool = PROMPTS[category] || PROMPTS.Todas;
     const prompt = pool[Math.floor(Math.random()*pool.length)];
@@ -98,7 +119,7 @@ export default function App() {
       <Text style={[styles.buttonText,secondary&&styles.secondaryText]}>{label}</Text>
     </TouchableOpacity>
   );
-  const nav = [{id:'Inicio',icon:'⌂',label:'Inicio'},{id:'Ideas',icon:'✦',label:'Ideas'},{id:'Ejercicios',icon:'◈',label:'Retos'},{id:'Cuaderno',icon:'▤',label:'Cuaderno'}];
+  const nav = [{id:'Inicio',icon:'⌂',label:'Inicio'},{id:'Comunidad',icon:'◎',label:'Comunidad'},{id:'Ideas',icon:'✦',label:'Ideas'},{id:'Ejercicios',icon:'◈',label:'Retos'},{id:'Cuaderno',icon:'▤',label:'Cuaderno'}];
   const heading = (title,sub) => <View style={styles.sectionHead}><Text style={styles.h1}>{title}</Text>{sub?<Text style={styles.muted}>{sub}</Text>:null}</View>;
 
   return (
@@ -125,10 +146,38 @@ export default function App() {
                 <View style={styles.stat}><Text style={styles.statNumber}>∞</Text><Text style={styles.statLabel}>Formas de crear</Text></View>
               </View>
               {heading('Explora CHISPA','Pequeños pasos para volver a crear.')}
+              <TouchableOpacity style={styles.feature} onPress={()=>setPage('Comunidad')}><Text style={styles.featureIcon}>📸</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Comunidad creativa</Text><Text style={styles.featureText}>Publica tus creaciones y descubre nuevas obras.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
               <TouchableOpacity style={styles.feature} onPress={()=>setPage('Ideas')}><Text style={styles.featureIcon}>💡</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Generador de ideas</Text><Text style={styles.featureText}>Encuentra un punto de partida para tu próxima obra.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
               <TouchableOpacity style={styles.feature} onPress={()=>setPage('Ejercicios')}><Text style={styles.featureIcon}>🧠</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Retos creativos</Text><Text style={styles.featureText}>Ejercicios breves para salir de la rutina.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
               <TouchableOpacity style={styles.feature} onPress={()=>setPage('Cuaderno')}><Text style={styles.featureIcon}>📓</Text><View style={styles.featureCopy}><Text style={styles.featureTitle}>Mi cuaderno</Text><Text style={styles.featureText}>Conserva tus ideas y vuelve a ellas cuando quieras.</Text></View><Text style={styles.chevron}>›</Text></TouchableOpacity>
               <Text style={styles.footer}>CHISPA · Tu creatividad, a tu ritmo.</Text>
+            </>}
+            {page==='Comunidad' && <>
+              {heading('Comunidad creativa','Comparte lo que haces. Cada creación merece un espacio.')}
+              <View style={styles.noteCard}>
+                <Text style={styles.label}>Publica una creación</Text>
+                <View style={styles.photoActions}>
+                  <TouchableOpacity style={styles.photoButton} onPress={()=>choosePhoto(true)}><Text style={styles.photoButtonText}>📷 Tomar foto</Text></TouchableOpacity>
+                  <TouchableOpacity style={styles.photoButton} onPress={()=>choosePhoto(false)}><Text style={styles.photoButtonText}>🖼️ Galería</Text></TouchableOpacity>
+                </View>
+                {postImage?<Image source={{uri:postImage}} style={styles.postPreview}/>:<View style={styles.photoPlaceholder}><Text style={styles.photoPlaceholderIcon}>✧</Text><Text style={styles.muted}>Tu obra aparecerá aquí</Text></View>}
+                <Text style={styles.label}>Disciplina</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+                  {CATEGORIES.filter(x=>x!=='Todas').map(item=><TouchableOpacity key={item} onPress={()=>setPostCategory(item)} style={[styles.chip,postCategory===item&&styles.chipActive]}><Text style={[styles.chipText,postCategory===item&&styles.chipTextActive]}>{item}</Text></TouchableOpacity>)}
+                </ScrollView>
+                <TextInput value={postCaption} onChangeText={setPostCaption} placeholder="Cuéntanos sobre tu creación..." placeholderTextColor="#8F829E" style={[styles.input,styles.multiline]} multiline maxLength={240}/>
+                {button('Publicar creación ✨',publishPost)}
+              </View>
+              <View style={styles.communityNotice}><Text style={styles.communityNoticeText}>Esta primera prueba guarda publicaciones en este teléfono. Para compartirlas y recibir calificaciones de otros usuarios, conectaremos una base de datos y cuentas.</Text></View>
+              <Text style={styles.listTitle}>Muro creativo · {posts.length}</Text>
+              {posts.length===0?<View style={styles.empty}><Text style={styles.emptyIcon}>✧</Text><Text style={styles.emptyTitle}>El muro está esperando tu primera obra</Text><Text style={styles.muted}>Publica una foto para comenzar.</Text></View>:posts.map(post=><View key={post.id} style={styles.postCard}>
+                <Image source={{uri:post.image}} style={styles.postImage}/>
+                <Text style={styles.savedCategory}>{post.category}</Text>
+                {post.caption?<Text style={styles.savedText}>{post.caption}</Text>:null}
+                <Text style={styles.ratingLabel}>Califica esta creación</Text>
+                <View style={styles.stars}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} onPress={()=>ratePost(post.id,n)}><Text style={styles.star}>{(post.ratings||[]).some(r=>r.device==='local'&&r.score>=n)?'★':'☆'}</Text></TouchableOpacity>)}</View>
+                <Text style={styles.ratingHint}>{(post.ratings||[]).some(r=>r.device==='local')?'Tu calificación: '+post.ratings.find(r=>r.device==='local').score+'/5':'Calificación local de prueba'}</Text>
+              </View>)}
             </>}
             {page==='Ideas' && <>
               {heading('Generador de ideas','Una chispa puede convertirse en cualquier cosa.')}
@@ -234,6 +283,20 @@ const styles=StyleSheet.create({
   tip:{backgroundColor:'#21172D',padding:13,borderRadius:12,marginTop:18},
   tipText:{fontSize:12,lineHeight:19,color:'#D6B8EF'},
   noteCard:{backgroundColor:'#21172D',padding:16,borderRadius:17,marginTop:8},
+  photoActions:{flexDirection:'row',gap:9,marginTop:10},
+  photoButton:{flex:1,backgroundColor:'#3B2A4A',borderRadius:12,padding:13,alignItems:'center'},
+  photoButtonText:{color:'#E8D7F5',fontWeight:'800',fontSize:12},
+  postPreview:{width:'100%',height:260,borderRadius:14,marginTop:12},
+  photoPlaceholder:{height:160,backgroundColor:'#2B1D39',borderRadius:14,marginTop:12,alignItems:'center',justifyContent:'center'},
+  photoPlaceholderIcon:{fontSize:36,color:'#D6A5FF',marginBottom:6},
+  communityNotice:{backgroundColor:'#2B1D39',borderRadius:13,padding:13,marginTop:13,borderWidth:1,borderColor:'#49345B'},
+  communityNoticeText:{fontSize:11,lineHeight:18,color:'#D8CBE2'},
+  postCard:{backgroundColor:'#21172D',padding:14,borderRadius:17,marginVertical:7,borderWidth:1,borderColor:'#382844'},
+  postImage:{width:'100%',height:300,borderRadius:12,marginBottom:13,backgroundColor:'#2B1D39'},
+  ratingLabel:{fontSize:12,fontWeight:'700',color:'#E9DDF2',marginTop:16},
+  stars:{flexDirection:'row',gap:8,marginTop:7},
+  star:{fontSize:30,color:'#D6A5FF'},
+  ratingHint:{fontSize:10,color:'#A998B9',marginTop:4},
   multiline:{minHeight:100},
   listTitle:{fontSize:16,fontWeight:'800',color:'#FFF',marginTop:24,marginBottom:8},
   empty:{alignItems:'center',paddingVertical:35,paddingHorizontal:15},
