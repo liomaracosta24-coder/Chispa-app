@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "CHISPA",
+    "slug": "chispa-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": { "supportsTablet": true },
+    "android": {}
+  }
+}
