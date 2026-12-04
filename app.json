@@ -5,7 +5,14 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
-    "ios": { "supportsTablet": true },
-    "android": {}
+    "android": {
+      "package": "com.liomaracosta.chispa",
+      "versionCode": 1,
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.liomaracosta.chispa",
+      "supportsTablet": true
+    }
   }
 }
