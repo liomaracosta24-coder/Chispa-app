@@ -7,7 +7,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const STORAGE_KEY = '@chispa/ideas/v1';
-const CATEGORIES = ['Todas','Dibujo','Pintura','Música','Escritura','Fotografía','Diseño','Danza','Teatro','Artesanía','Digital'];
+const CATEGORIES = ['Todas','Dibujo','Pintura','Música','Escritura','Fotografía','Diseño','Danza','Teatro','Artesanía','Digital','Tatuador'];
 const PROMPTS = {
   Dibujo: ['Dibuja un lugar que solo exista en tus recuerdos.','Diseña un personaje usando tres formas geométricas.','Ilustra una emoción sin dibujar rostros.','Dibuja un objeto cotidiano como si fuera extraordinario.'],
   Pintura: ['Pinta el sonido de una canción sin representar instrumentos.','Crea un paisaje con una paleta de solo tres colores.','Representa la calma usando colores intensos.','Pinta una escena desde el punto de vista de una hormiga.'],
@@ -19,6 +19,7 @@ const PROMPTS = {
   Teatro: ['Improvisa una escena en la que nadie dice la verdad.','Interpreta una emoción usando solo las manos.','Crea un personaje a partir de una forma de caminar.','Representa una discusión entre dos objetos.'],
   Artesanía: ['Transforma un material reciclado en algo inesperado.','Crea una pieza inspirada en una textura natural.','Construye algo útil con solo tres materiales.','Haz una miniatura de un lugar imaginario.'],
   Digital: ['Crea una criatura combinando naturaleza y tecnología.','Diseña una interfaz para una emoción.','Haz una obra digital sin usar tu herramienta habitual.','Convierte una fotografía en un mundo fantástico.'],
+  Tatuador: ['Diseña un tatuaje que represente una etapa importante de la vida usando un símbolo, sin recurrir a palabras.','Crea una composición de tatuaje combinando un elemento natural y uno geométrico.','Reinterpreta un animal como diseño de tatuaje usando solo líneas finas y formas simples.','Diseña una pieza en blackwork inspirada en una emoción.','Crea tres versiones de un mismo concepto para tatuaje: minimalista, ornamental y tradicional.'],
   Todas: ['Crea algo que represente la libertad usando colores inesperados.','Imagina un mundo donde los sueños se convierten en objetos.','Combina naturaleza y tecnología en una sola obra.','Representa la nostalgia sin utilizar palabras.','Crea algo hermoso utilizando solamente tres elementos.','Haz una obra sin usar tu herramienta favorita.','Convierte un error en el centro de tu creación.']
 };
 const EXERCISES = [
@@ -120,7 +121,7 @@ export default function App() {
               </View>
               <View style={styles.statRow}>
                 <View style={styles.stat}><Text style={styles.statNumber}>{saved.length}</Text><Text style={styles.statLabel}>Ideas guardadas</Text></View>
-                <View style={styles.stat}><Text style={styles.statNumber}>10</Text><Text style={styles.statLabel}>Disciplinas creativas</Text></View>
+                <View style={styles.stat}><Text style={styles.statNumber}>11</Text><Text style={styles.statLabel}>Disciplinas creativas</Text></View>
                 <View style={styles.stat}><Text style={styles.statNumber}>∞</Text><Text style={styles.statLabel}>Formas de crear</Text></View>
               </View>
               {heading('Explora CHISPA','Pequeños pasos para volver a crear.')}
