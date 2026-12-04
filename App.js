@@ -52,12 +52,13 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    AsyncStorage.getItem(STORAGE_KEY).then(raw => {
+    Promise.all([AsyncStorage.getItem(STORAGE_KEY),AsyncStorage.getItem(POSTS_KEY)]).then(([raw,rawPosts]) => {
       if (!active) return;
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) setSaved(parsed);
       }
+      if(rawPosts){const parsedPosts=JSON.parse(rawPosts);if(Array.isArray(parsedPosts))setPosts(parsedPosts);}
     }).catch(() => { if(active) setStorageError(true); })
       .finally(() => { if(active) setLoading(false); });
     return () => { active = false; };
@@ -68,6 +69,8 @@ export default function App() {
     AsyncStorage.setItem(STORAGE_KEY,JSON.stringify(saved))
       .catch(() => setStorageError(true));
   },[saved,loading]);
+
+  useEffect(() => { if(!loading) AsyncStorage.setItem(POSTS_KEY,JSON.stringify(posts)).catch(()=>setStorageError(true)); },[posts,loading]);
 
   const choosePhoto = async (camera=false) => {
     try {
