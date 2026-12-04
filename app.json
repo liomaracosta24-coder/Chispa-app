@@ -13,6 +13,16 @@
     "ios": {
       "bundleIdentifier": "com.liomaracosta.chispa",
       "supportsTablet": true
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CHISPA necesita acceso a tus fotos para publicar tus creaciones.",
+          "cameraPermission": "CHISPA necesita acceso a la cámara para fotografiar tus creaciones.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }
