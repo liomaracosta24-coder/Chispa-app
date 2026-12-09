@@ -1,4 +1,6 @@
 project_id = "mnrjyowjjtlqhbqactcp"
 
+# Validate the signed-in user inside delete-user using auth.getUser().
+# The legacy platform JWT gate can reject projects using asymmetric signing keys.
 [functions.delete-user]
-verify_jwt = true
+verify_jwt = false
