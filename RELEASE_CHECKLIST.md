@@ -1,27 +1,45 @@
-# Lista de verificación para publicar CHISPA en Google Play
+# Lista de verificación de lanzamiento — CHISPA
 
-## Antes de generar el AAB
-- [ ] Instalar dependencias y ejecutar `npx expo-doctor`.
-- [ ] Probar en un teléfono Android físico: abrir, navegar, generar ideas, guardar, cerrar y volver a abrir.
-- [ ] Verificar búsqueda, compartir y eliminación de ideas.
-- [ ] Revisar que no haya errores ni advertencias bloqueantes.
-- [ ] Crear el icono definitivo de la app y añadirlo a la configuración Expo.
-- [ ] Confirmar el nombre legal del desarrollador y los datos de contacto.
+## Código y configuración
+- [x] Expo configurado con Android package `com.liomaracosta.chispa`.
+- [x] Perfil EAS de producción configurado para generar Android App Bundle (AAB).
+- [x] Permisos de cámara y galería declarados con textos explicativos.
+- [x] Política de privacidad y página de eliminación añadidas al repositorio.
+- [x] Opción de eliminación de cuenta añadida a la interfaz.
+- [ ] Desplegar la Edge Function `delete-user` en Supabase y comprobar sus secretos.
+- [ ] Habilitar GitHub Pages y verificar las URLs públicas de privacidad y eliminación.
+- [ ] Completar el correo de soporte y datos reales del desarrollador.
 
-## Ficha de Google Play
-- [ ] Crear cuenta de desarrollador de Google Play y completar verificaciones.
-- [ ] Preparar icono de 512 × 512 px, capturas de pantalla y descripción.
-- [ ] Publicar una política de privacidad accesible desde una URL pública.
-- [ ] Completar Seguridad de los datos, clasificación de contenido y público objetivo.
-- [ ] Revisar los requisitos vigentes de nivel de API y pruebas de Google Play para la cuenta.
+## Pruebas obligatorias en Android físico
+- [ ] Instalar un APK de prueba y revisar que la app abra sin errores.
+- [ ] Navegar por Inicio, Comunidad, Ideas, Retos y Cuaderno.
+- [ ] Generar ideas de cada disciplina y comprobar variedad.
+- [ ] Guardar, buscar, compartir y eliminar ideas del Cuaderno.
+- [ ] Crear una cuenta, confirmar correo si está activada la confirmación y volver a iniciar sesión.
+- [ ] Tomar una foto y elegir una imagen de la galería.
+- [ ] Publicar una imagen y verificar que aparece en otro dispositivo o sesión.
+- [ ] Calificar una publicación y comprobar el promedio.
+- [ ] Cerrar sesión y comprobar que las funciones privadas solicitan autenticación.
+- [ ] Probar la eliminación de cuenta en una cuenta de prueba y confirmar borrado de usuario, publicaciones, calificaciones e imágenes.
+- [ ] Revisar comportamiento sin conexión, errores de red, teclado, navegación Android y tamaños de pantalla.
 
-## Lanzamiento
-- [ ] Ejecutar un build de producción con EAS.
+## Recursos y cumplimiento de Google Play
+- [ ] Crear icono definitivo de la app y configurar icono adaptativo.
+- [ ] Preparar capturas de pantalla, icono de tienda de 512 × 512 px, descripción corta y descripción completa.
+- [ ] Publicar política de privacidad en URL pública y añadir la URL de eliminación de cuenta en Play Console.
+- [ ] Completar Seguridad de los datos, clasificación de contenido, público objetivo, anuncios y acceso a la app.
+- [ ] Verificar el nivel de API objetivo exigido en la fecha de envío.
+- [ ] Confirmar los requisitos de pruebas cerradas aplicables al tipo y antigüedad de la cuenta de desarrollador.
+
+## Build y publicación
+- [ ] Ejecutar `npx expo-doctor` y corregir problemas.
+- [ ] Generar un build de producción con EAS.
 - [ ] Probar el AAB mediante una pista de pruebas internas.
 - [ ] Corregir problemas encontrados y volver a probar.
-- [ ] Enviar a revisión cuando todo esté verificado.
+- [ ] Enviar a revisión solo cuando todos los puntos obligatorios estén verificados.
 
-## Límites funcionales de la versión 1
-- El generador ofrece consignas predefinidas y funciona sin internet; no es IA generativa.
-- Las ideas se almacenan localmente en cada teléfono; no existe sincronización ni cuenta.
-- No se recopilan datos mediante un servidor propio en esta versión.
+## Datos y límites de esta versión
+- El generador usa una biblioteca de consignas; no integra IA.
+- El Cuaderno guarda ideas localmente en cada dispositivo y no sincroniza.
+- Comunidad procesa correo de cuenta, publicaciones, fotografías, categorías y calificaciones mediante Supabase.
+- La eliminación de cuenta requiere que la Edge Function esté desplegada y probada.
