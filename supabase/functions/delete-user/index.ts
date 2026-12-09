@@ -107,8 +107,12 @@ Deno.serve(async (req: Request) => {
       status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("delete-user failed", error);
-    return new Response(JSON.stringify({ error: "Could not fully delete account data. Contact support." }), {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("delete-user failed", { detail, error });
+    return new Response(JSON.stringify({
+      error: "No se pudo completar la eliminación.",
+      detail,
+    }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
