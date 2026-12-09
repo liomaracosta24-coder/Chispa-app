@@ -105,7 +105,7 @@ export default function App() {
         if (post.image_path) {
           const storage = supabase.storage.from('community');
           const storedPath = String(post.image_path);
-          image = /^https?:\\/\\//i.test(storedPath)
+          image = (storedPath.startsWith('https://') || storedPath.startsWith('http://'))
             ? storedPath
             : storage.getPublicUrl(storedPath).data.publicUrl;
           const {data:signedData} = await storage.createSignedUrl(storedPath,3600);
