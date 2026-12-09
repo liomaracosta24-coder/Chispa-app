@@ -48,6 +48,7 @@ export default function App() {
   const [storageError,setStorageError] = useState(false);
   const [posts,setPosts] = useState([]);
   const [postImage,setPostImage] = useState(null);
+  const [postImageBase64,setPostImageBase64] = useState(null);
   const [postImageMime,setPostImageMime] = useState('image/jpeg');
   const [postCaption,setPostCaption] = useState('');
   const [postCategory,setPostCategory] = useState('Dibujo');
@@ -145,33 +146,45 @@ export default function App() {
     try {
       const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if(!permission.granted){showNotice('Permiso necesario','Debes permitir el acceso para continuar.');return;}
-      const options={mediaTypes:['images'],allowsEditing:true,aspect:[4,5],quality:0.75};
+      const options={mediaTypes:['images'],allowsEditing:true,aspect:[4,5],quality:0.7,base64:true};
       const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
       if(!result.canceled && result.assets?.[0]?.uri) {
         const asset = result.assets[0];
+        if(!asset.base64) throw new Error('El teléfono no entregó los datos de la imagen. Prueba con otra foto.');
         setPostImage(asset.uri);
+        setPostImageBase64(asset.base64);
         setPostImageMime(asset.mimeType || 'image/jpeg');
       }
-    } catch(e){showNotice('No se pudo abrir la cámara','Inténtalo nuevamente.');}
+    } catch(e){showNotice('No se pudo leer la foto',e?.message || 'Revisa los permisos de cámara y galería e inténtalo otra vez.');}
   };
   const publishPost = async () => {
     if(!postImage){showNotice('Agrega una foto','Toma una foto o elige una imagen de tu galería.');return;}
     if(!session){showNotice('Inicia sesión','Entra a tu cuenta para publicar.');return;}
     setAuthBusy(true);
     try {
-      const response = await fetch(postImage);
-      if (!response.ok) throw new Error('No se pudo leer el archivo de imagen del teléfono.');
-      const imageData = await response.arrayBuffer();
+      if(!postImageBase64) throw new Error('Selecciona la foto nuevamente para poder subirla.');
+      const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+      const cleanBase64=postImageBase64.replace(/[^A-Za-z0-9+/]/g,'');
+      const imageData=new Uint8Array(Math.floor(cleanBase64.length*3/4));
+      let buffer=0,bits=0,byteIndex=0;
+      for(let i=0;i<cleanBase64.length;i++){
+        const value=alphabet.indexOf(cleanBase64[i]);
+        if(value<0) continue;
+        buffer=(buffer<<6)|value;bits+=6;
+        if(bits>=8){bits-=8;imageData[byteIndex++]=(buffer>>bits)&255;}
+      }
+      const uploadData=imageData.subarray(0,byteIndex);
+      if(!uploadData.length) throw new Error('La foto está vacía. Elige otra imagen.');
       const extension = postImageMime.split('/')[1]?.replace('jpeg','jpg') || 'jpg';
       const path = session.user.id+'/'+Date.now()+'.'+extension;
       const {error:uploadError} = await supabase.storage.from('community')
-        .upload(path,imageData,{contentType:postImageMime,upsert:false});
+        .upload(path,uploadData,{contentType:postImageMime,upsert:false});
       if(uploadError) throw uploadError;
       const {error:insertError} = await supabase.from('posts').insert({
         user_id:session.user.id,image_path:path,caption:postCaption.trim(),category:postCategory
       });
       if(insertError) throw insertError;
-      setPostImage(null);setPostImageMime('image/jpeg');setPostCaption('');
+      setPostImage(null);setPostImageBase64(null);setPostImageMime('image/jpeg');setPostCaption('');
       await loadCommunity();
       showNotice('¡Publicado!','Tu creación ya está en la comunidad.');
     } catch(error) {
