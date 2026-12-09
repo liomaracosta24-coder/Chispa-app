@@ -262,7 +262,15 @@ export default function App() {
     setDeletingAccount(true);
     try {
       const {error} = await supabase.functions.invoke('delete-user');
-      if(error) throw error;
+      if(error) {
+        let message = error.message || 'Error al llamar al servidor.';
+        try {
+          const payload = await error.context?.json();
+          if(payload?.detail) message = payload.detail;
+          else if(payload?.error) message = payload.error;
+        } catch(_) {}
+        throw new Error(message);
+      }
       await supabase.auth.signOut();
       setSession(null);
       setPassword('');
