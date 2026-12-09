@@ -12,18 +12,180 @@ const STORAGE_KEY = '@chispa/ideas/v1';
 const POSTS_KEY = '@chispa/community/posts/v1';
 const CATEGORIES = ['Todas','Dibujo','Pintura','Música','Escritura','Fotografía','Diseño','Danza','Teatro','Artesanía','Digital','Tatuador'];
 const PROMPTS = {
-  Dibujo: ['Dibuja un lugar que solo exista en tus recuerdos.','Diseña un personaje usando tres formas geométricas.','Ilustra una emoción sin dibujar rostros.','Dibuja un objeto cotidiano como si fuera extraordinario.'],
-  Pintura: ['Pinta el sonido de una canción sin representar instrumentos.','Crea un paisaje con una paleta de solo tres colores.','Representa la calma usando colores intensos.','Pinta una escena desde el punto de vista de una hormiga.'],
-  Música: ['Compón una melodía que empiece con una pregunta.','Crea un ritmo usando sonidos de tu entorno.','Escribe un coro sobre un recuerdo pequeño.','Mezcla dos estilos musicales que parezcan opuestos.'],
-  Escritura: ['Escribe una historia donde el objeto principal tenga un secreto.','Describe una despedida sin usar la palabra adiós.','Cuenta un día normal desde la perspectiva de un edificio.','Escribe diez líneas que comiencen con “Y si…”.'],
-  Fotografía: ['Fotografía algo común desde un ángulo inesperado.','Cuenta una historia en tres fotografías.','Busca formas y sombras que parezcan letras.','Retrata un color sin fotografiar objetos obvios.'],
-  Diseño: ['Rediseña un objeto cotidiano para alguien del futuro.','Crea una identidad visual para una emoción.','Diseña un cartel usando solo tipografía y espacio.','Combina dos estilos visuales que nunca juntarías.'],
-  Danza: ['Crea una secuencia de movimientos inspirada en el agua.','Baila una emoción cambiando solo la velocidad.','Inventa un movimiento para un sonido cotidiano.','Cuenta una historia sin desplazarte del sitio.'],
-  Teatro: ['Improvisa una escena en la que nadie dice la verdad.','Interpreta una emoción usando solo las manos.','Crea un personaje a partir de una forma de caminar.','Representa una discusión entre dos objetos.'],
-  Artesanía: ['Transforma un material reciclado en algo inesperado.','Crea una pieza inspirada en una textura natural.','Construye algo útil con solo tres materiales.','Haz una miniatura de un lugar imaginario.'],
-  Digital: ['Crea una criatura combinando naturaleza y tecnología.','Diseña una interfaz para una emoción.','Haz una obra digital sin usar tu herramienta habitual.','Convierte una fotografía en un mundo fantástico.'],
-  Tatuador: ['Diseña un tatuaje que represente una etapa importante de la vida usando un símbolo, sin recurrir a palabras.','Crea una composición de tatuaje combinando un elemento natural y uno geométrico.','Reinterpreta un animal como diseño de tatuaje usando solo líneas finas y formas simples.','Diseña una pieza en blackwork inspirada en una emoción.','Crea tres versiones de un mismo concepto para tatuaje: minimalista, ornamental y tradicional.'],
-  Todas: ['Crea algo que represente la libertad usando colores inesperados.','Imagina un mundo donde los sueños se convierten en objetos.','Combina naturaleza y tecnología en una sola obra.','Representa la nostalgia sin utilizar palabras.','Crea algo hermoso utilizando solamente tres elementos.','Haz una obra sin usar tu herramienta favorita.','Convierte un error en el centro de tu creación.']
+  Dibujo: [
+    'Diseña una estación de tren para viajeros que se desplazan entre recuerdos; incluye señales, arquitectura y un detalle imposible.',
+    'Dibuja una criatura que haya evolucionado para vivir dentro de una lámpara antigua. Muestra cómo se alimenta y se protege.',
+    'Convierte el plano de tu barrio en un mapa fantástico donde cada calle representa una emoción distinta.',
+    'Haz un retrato de alguien usando únicamente objetos que encontrarías en sus bolsillos, sin dibujar su rostro.',
+    'Ilustra el mismo árbol en cuatro estaciones, pero cambia también la gravedad, la hora y el estado de ánimo.',
+    'Diseña un envase para vender silencio en una ciudad ruidosa; debe comunicar qué contiene sin usar palabras.',
+    'Dibuja una casa construida por alguien que le teme a las esquinas. Resuelve su interior y su fachada.',
+    'Crea un bestiario de tres animales imaginarios: uno del desierto, uno del océano y uno de los tejados.',
+    'Representa una discusión entre el sol y la luna como si fueran dos edificios que comparten una pared.',
+    'Dibuja una escena cotidiana vista desde el interior de una máquina expendedora.',
+    'Diseña un vehículo para cruzar un pantano de nubes; muestra una vista lateral y tres detalles funcionales.',
+    'Haz una ilustración usando solo sombras proyectadas: el objeto que las produce nunca debe aparecer.'
+  ],
+  Pintura: [
+    'Pinta el olor de una panadería a las cinco de la mañana sin incluir pan, hornos ni personas.',
+    'Crea un paisaje de un lugar real de tu ciudad, pero como se vería cien años después de quedar abandonado.',
+    'Representa los celos con una paleta de colores que normalmente asociarías con la ternura.',
+    'Pinta una tormenta desde el punto de vista de una planta pequeña que crece entre el cemento.',
+    'Haz una naturaleza muerta con cinco objetos que cuenten una historia de viaje sin mostrar maletas.',
+    'Crea dos versiones del mismo paisaje: una recordada con cariño y otra recordada con resentimiento.',
+    'Pinta el sonido de un mercado concurrido usando manchas, ritmo y contraste, sin figuras reconocibles.',
+    'Imagina un océano suspendido sobre una ciudad; decide qué refleja el agua y qué cae de ella.',
+    'Haz una obra monocromática donde la textura sugiera tres materiales distintos.',
+    'Pinta una habitación justo después de que alguien recibió una noticia que le cambió la vida.',
+    'Combina una técnica clásica con una superficie inesperada y deja que el material participe en la composición.',
+    'Representa el paso de una semana en un solo lienzo, sin escribir días ni fechas.'
+  ],
+  Música: [
+    'Compón una pieza de 45 segundos que empiece como una canción de cuna y termine como música de persecución.',
+    'Crea un ritmo usando únicamente sonidos grabados en tu cocina; conviértelos en una base bailable.',
+    'Escribe una letra en la que el narrador sea una ciudad que extraña a quienes se fueron.',
+    'Compón una melodía de cinco notas que cambie de significado al modificar el acompañamiento.',
+    'Haz una canción donde el estribillo tenga una sola frase, pero cada repetición revele algo distinto.',
+    'Mezcla un ritmo tradicional de tu región con una textura electrónica futurista sin borrar su identidad.',
+    'Crea la banda sonora de una escena en la que alguien espera una llamada que nunca llega.',
+    'Diseña una intro musical para un personaje: debe revelar su personalidad antes de que hable.',
+    'Escribe un tema usando una conversación escuchada en un lugar público como punto de partida, cambiando todos los datos personales.',
+    'Graba tres sonidos cotidianos y conviértelos en una melodía reconocible sin usar instrumentos convencionales.',
+    'Compón una pieza que alterne compases tranquilos y explosiones breves de energía.',
+    'Crea dos finales para la misma canción: uno que cierre la historia y otro que deje una pregunta.'
+  ],
+  Escritura: [
+    'Escribe una historia de máximo 300 palabras en la que el personaje principal recibe una factura por algo que todavía no ha hecho.',
+    'Cuenta una ruptura amorosa desde el punto de vista de una planta que ambos cuidaban.',
+    'Escribe una escena de misterio donde la pista decisiva sea un sonido que deja de escucharse.',
+    'Inventa el anuncio clasificado de un objeto mágico usado, incluyendo defectos y una razón sospechosa para venderlo.',
+    'Narra el mismo encuentro en dos versiones: lo que ocurrió y lo que cada persona cree que ocurrió.',
+    'Escribe una carta que un edificio antiguo le deja a la persona que lo va a demoler.',
+    'Crea un diálogo entre dos desconocidos atrapados en un ascensor; ninguno puede mencionar por qué está allí.',
+    'Escribe el primer párrafo de una novela cuyo protagonista acaba de descubrir que su sombra tiene otro dueño.',
+    'Describe un recuerdo feliz sin usar adjetivos emocionales ni nombrar a las personas que aparecen.',
+    'Inventa tres titulares de periódico para el mismo acontecimiento: uno optimista, uno alarmista y uno absurdo.',
+    'Escribe una microhistoria que comience con una mentira pequeña y termine con una decisión irreversible.',
+    'Crea un menú de restaurante ficticio donde cada plato esconde una pista sobre la historia del lugar.'
+  ],
+  Fotografía: [
+    'Construye una serie de cinco fotos sobre la vida secreta de un objeto que normalmente nadie mira.',
+    'Fotografía un lugar conocido de tu zona de modo que parezca pertenecer a otro planeta; evita filtros obvios.',
+    'Haz un retrato sin mostrar el rostro: cuenta quién es la persona mediante sus manos, ropa y entorno.',
+    'Crea una secuencia de tres imágenes donde una pequeña modificación transforme por completo la historia.',
+    'Busca reflejos en ventanas, charcos o metal y fotografía una escena con dos realidades superpuestas.',
+    'Documenta un color específico durante una caminata; cada foto debe mostrarlo en un contexto diferente.',
+    'Fotografía el movimiento de algo lento como si fuera una escena de acción.',
+    'Crea una portada editorial para una revista imaginaria usando luz natural y un solo objeto.',
+    'Haz una foto nocturna que transmita seguridad en vez de misterio, usando fuentes de luz disponibles.',
+    'Cuenta una historia de ausencia fotografiando únicamente los rastros que alguien dejó.',
+    'Realiza un bodegón con objetos baratos y logra que parezca una campaña de lujo mediante luz y encuadre.',
+    'Fotografía una textura tan de cerca que resulte difícil reconocer el material.'
+  ],
+  Diseño: [
+    'Diseña la identidad visual de un servicio que alquila plantas para reuniones importantes: logo, paleta y una pieza promocional.',
+    'Crea un cartel para un festival de sonidos de la ciudad; la tipografía debe comportarse como una onda sonora.',
+    'Rediseña la señalización de un hospital para que sea comprensible incluso para alguien que no sabe leer.',
+    'Diseña el empaque de un producto que no debería existir, como paraguas para peces o perfume para fantasmas.',
+    'Crea una portada de álbum para una banda ficticia cuyo género musical cambia cada canción.',
+    'Diseña una app para compartir herramientas entre vecinos; resuelve la pantalla principal y el flujo de préstamo.',
+    'Haz una composición tipográfica que comunique velocidad usando solo letras, espacio y escala.',
+    'Diseña una marca para una cafetería que solo abre cuando llueve; evita los clichés de tazas y gotas.',
+    'Crea un afiche cultural con una jerarquía clara usando únicamente dos colores y tres tamaños de texto.',
+    'Diseña una colección de tres pictogramas para explicar una tarea compleja sin palabras.',
+    'Transforma un objeto cotidiano en una pieza de diseño inclusivo para personas con distintas capacidades.',
+    'Crea un sistema visual para una biblioteca de cosas perdidas: etiquetas, categorías y una tarjeta de devolución.'
+  ],
+  Danza: [
+    'Crea una secuencia de ocho movimientos inspirada en cómo una hoja cae, rebota y queda atrapada en una corriente de aire.',
+    'Baila una conversación sin palabras: un cuerpo pregunta, el otro evade y ambos llegan a un acuerdo.',
+    'Construye una coreografía que empiece ocupando muy poco espacio y termine usando todo el escenario.',
+    'Traduce tres texturas —arena, vidrio y tela mojada— en movimientos con distintas calidades.',
+    'Crea una pieza donde el silencio tenga tanto peso como la música; decide cuándo detenerte por completo.',
+    'Repite una frase de movimiento cuatro veces y cambia cada vez la intención: miedo, orgullo, humor y alivio.',
+    'Diseña un solo inspirado en una máquina que intenta aprender a bailar como una persona.',
+    'Usa una silla como único compañero escénico y cuenta una despedida sin sentarte en ella.',
+    'Crea una secuencia para dos personas que nunca se miran directamente, pero siempre responden al movimiento de la otra.',
+    'Interpreta el crecimiento de una ciudad desde un terreno vacío hasta convertirse en un lugar saturado.',
+    'Baila una emoción que cambia gradualmente, sin recurrir a gestos faciales evidentes.',
+    'Crea una coreografía de 30 segundos que pueda hacerse en un espacio muy pequeño.'
+  ],
+  Teatro: [
+    'Improvisa una escena donde dos personas intentan vender el mismo objeto, pero cada una cree que sirve para algo distinto.',
+    'Interpreta a alguien que recibe una noticia extraordinaria y debe fingir que todo sigue normal durante una reunión.',
+    'Crea un monólogo de un personaje que está a punto de pedir perdón, pero se distrae con detalles absurdos.',
+    'Representa una entrevista de trabajo para un puesto que todavía no ha sido inventado.',
+    'Escribe e interpreta una escena muda donde el público entienda quién tiene el poder sin que nadie toque a nadie.',
+    'Crea tres personajes que describen el mismo lugar y revelan, sin querer, sus propios secretos.',
+    'Improvisa una discusión entre el presente y el futuro de una misma persona.',
+    'Interpreta a un guía turístico que conoce perfectamente un sitio ficticio y oculta un detalle importante.',
+    'Haz una escena donde el objeto más importante nunca entra en escena, pero todos reaccionan a él.',
+    'Crea un personaje a partir de un hábito físico pequeño y deja que ese hábito cambie durante la escena.',
+    'Representa una negociación entre dos emociones que comparten el mismo cuerpo.',
+    'Escribe una escena de 60 segundos que termine con una pregunta que cambie el sentido de todo lo anterior.'
+  ],
+  Artesanía: [
+    'Construye una lámpara pequeña con materiales reutilizados; la forma debe proyectar una sombra reconocible en la pared.',
+    'Crea un contenedor para guardar recuerdos que no sea una caja ni tenga tapa convencional.',
+    'Diseña un accesorio portátil inspirado en la arquitectura de una casa de tu región.',
+    'Transforma retazos, cables o envases en una pieza que tenga una función útil y una historia visual.',
+    'Crea una miniatura de un puesto de mercado con al menos cinco detalles hechos a mano.',
+    'Diseña una pieza textil que cambie de aspecto al doblarse, girarse o ponerse a contraluz.',
+    'Construye un objeto para organizar algo que normalmente se pierde en casa; prueba su uso real.',
+    'Crea una escultura articulada que pueda adoptar tres posturas diferentes sin desmontarse.',
+    'Haz una joya inspirada en una forma microscópica: una célula, un cristal o una estructura vegetal.',
+    'Repara un objeto roto de manera visible y convierte la reparación en el detalle más atractivo.',
+    'Crea una máscara que represente un oficio, no una emoción ni un animal.',
+    'Diseña un objeto ceremonial para celebrar un logro cotidiano, como terminar una tarea difícil.'
+  ],
+  Digital: [
+    'Crea una criatura 3D que parezca diseñada por una civilización que nunca ha visto animales terrestres.',
+    'Diseña una interfaz para una app que ayuda a recordar sueños; muestra cómo se guarda y se conecta un recuerdo.',
+    'Haz un póster digital mezclando fotografía urbana, tipografía experimental y un elemento dibujado a mano.',
+    'Crea un escenario de videojuego donde el jugador resuelve problemas cambiando la iluminación, no recogiendo objetos.',
+    'Reinterpreta una leyenda local como una portada de ciencia ficción sin perder sus símbolos esenciales.',
+    'Diseña tres iconos para acciones abstractas: sospechar, reconciliarse y empezar de nuevo.',
+    'Crea un bucle animado de seis segundos donde un objeto cotidiano se transforma siguiendo una lógica imposible.',
+    'Diseña una criatura para un videojuego y presenta su silueta, paleta, habilidad y punto débil.',
+    'Convierte un error visual o glitch en el recurso principal de una composición editorial.',
+    'Crea una escena futurista donde la tecnología sea discreta y la naturaleza domine el espacio.',
+    'Diseña una colección de stickers con un personaje que exprese emociones complejas sin usar texto.',
+    'Haz una ilustración digital limitada a cuatro capas y explica visualmente qué aporta cada una.'
+  ],
+  Tatuador: [
+    'Diseña una pieza para antebrazo que conecte tres etapas de una vida mediante una sola línea continua; define inicio, recorrido y cierre.',
+    'Crea un diseño ornamental para hombro y clavícula que siga la anatomía y deje zonas de piel respirar.',
+    'Reinterpreta un animal protector de tu región en blackwork, evitando el diseño literal o de catálogo.',
+    'Diseña un tatuaje botánico donde las raíces formen discretamente una constelación; presenta versión vertical y circular.',
+    'Crea una composición japonesa original con un elemento principal, dos secundarios y un fondo que dé movimiento.',
+    'Diseña una pieza minimalista sobre la idea de volver a empezar, sin usar flechas, relojes ni frases.',
+    'Convierte una herramienta de un oficio en un símbolo personal; resuelve el diseño para muñeca y pantorrilla.',
+    'Crea un diseño ornamental inspirado en patrones arquitectónicos del Caribe colombiano, sin copiar motivos sagrados o tradicionales específicos.',
+    'Diseña una manga conceptual que una agua, viento y roca mediante transiciones de textura, no mediante tres dibujos separados.',
+    'Haz tres propuestas de tatuaje para el mismo concepto: fine line, grabado y neo tradicional; conserva la idea pero cambia el lenguaje.',
+    'Diseña una pieza pequeña que funcione bien a largo plazo: silueta clara, espacios abiertos y detalle adaptado al tamaño.',
+    'Crea un diseño de lettering donde la forma de las letras refleje el significado de una sola palabra original.',
+    'Diseña un tatuaje para espalda alta que use simetría imperfecta y se adapte al movimiento de los omóplatos.',
+    'Reimagina un amuleto ficticio como tatuaje geométrico; explica qué representa cada forma sin añadir texto al diseño.'
+  ],
+  Todas: [
+    'Inventa un objeto que resuelva una molestia cotidiana que la gente ya normalizó. Dibuja cómo funciona y quién lo necesitaría.',
+    'Crea una obra que solo pueda entenderse desde dos puntos de vista distintos; decide qué cambia al moverse el espectador.',
+    'Elige un recuerdo de infancia y conviértelo en algo que no sea una ilustración literal: producto, sonido, escena o símbolo.',
+    'Diseña una experiencia para alguien que tiene diez minutos libres y necesita recuperar la curiosidad.',
+    'Combina dos elementos que no suelen convivir —por ejemplo, coral y maquinaria— y construye una historia visual coherente.',
+    'Crea una pieza a partir de una noticia local, pero céntrate en una consecuencia humana pequeña que casi nadie comenta.',
+    'Imagina un oficio que existirá dentro de cien años y crea una herramienta, uniforme o anuncio para esa profesión.',
+    'Representa una contradicción personal usando dos materiales, estilos o lenguajes que parezcan incompatibles.',
+    'Crea una obra que cambie según la hora del día o la luz que recibe; planifica sus dos versiones.',
+    'Inventa una tradición para celebrar algo que normalmente pasa desapercibido y diseña su símbolo principal.',
+    'Cuenta una historia sin mostrar protagonistas: utiliza únicamente huellas, objetos desplazados y cambios en el entorno.',
+    'Diseña una solución creativa para un problema real de tu barrio usando materiales o recursos que ya existan allí.',
+    'Haz una versión amable de algo que normalmente produce miedo y una versión inquietante de algo que suele dar tranquilidad.',
+    'Crea una colección de tres piezas conectadas por una regla secreta que el público pueda descubrir.',
+    'Elige una palabra difícil de representar y tradúcela a una forma, un ritmo, una textura o un movimiento.',
+    'Imagina que un objeto común tiene una función oculta y crea las pruebas que convencerían a alguien de que es verdad.'
+  ]
 };
 const EXERCISES = [
   {title:'Creación sin juicio',time:'5 min',body:'Crea durante cinco minutos sin borrar, corregir ni juzgar. La meta es avanzar, no lograr una obra perfecta.'},
@@ -206,7 +368,9 @@ export default function App() {
   };
   const makeIdea = () => {
     const pool = PROMPTS[category] || PROMPTS.Todas;
-    const prompt = pool[Math.floor(Math.random()*pool.length)];
+    const recent = result && resultCategory === category ? result.split(' Enfócate en:')[0] : '';
+    const choices = pool.filter(item => item !== recent);
+    const prompt = choices[Math.floor(Math.random()*choices.length)];
     const extra = brief.trim() ? ' Enfócate en: '+brief.trim()+'.' : '';
     setResult(prompt+extra);
     setResultCategory(category);
