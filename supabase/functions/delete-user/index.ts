@@ -12,19 +12,21 @@ const corsHeaders = {
 };
 
 function readSupabaseKey(legacyName: string, modernName: string): string | null {
-  const legacy = Deno.env.get(legacyName);
-  if (legacy) return legacy;
-
+  // Prefer the current named API keys; Supabase injects them as a JSON dictionary.
   const modern = Deno.env.get(modernName);
-  if (!modern) return null;
-
-  try {
-    const parsed = JSON.parse(modern);
-    const defaultKey = parsed?.default;
-    return typeof defaultKey === "string" && defaultKey.length > 0 ? defaultKey : null;
-  } catch {
-    return null;
+  if (modern) {
+    try {
+      const parsed = JSON.parse(modern);
+      const defaultKey = parsed?.default;
+      if (typeof defaultKey === "string" && defaultKey.length > 0) return defaultKey;
+    } catch (error) {
+      console.error(`Could not parse ${modernName} environment variable.`, error);
+    }
   }
+
+  // Keep a fallback for local/older environments during migration.
+  const legacy = Deno.env.get(legacyName);
+  return legacy || null;
 }
 
 Deno.serve(async (req: Request) => {
