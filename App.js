@@ -101,14 +101,17 @@ export default function App() {
       if(error) throw error;
       const visiblePosts = await Promise.all((data || []).map(async post => {
         let image = null;
+        let imageFallback = null;
         if (post.image_path) {
           const storage = supabase.storage.from('community');
-          const {data:signedData,error:signedError} = await storage.createSignedUrl(post.image_path,3600);
-          image = !signedError && signedData?.signedUrl
-            ? signedData.signedUrl
-            : storage.getPublicUrl(post.image_path).data.publicUrl;
+          const storedPath = String(post.image_path);
+          image = /^https?:\\/\\//i.test(storedPath)
+            ? storedPath
+            : storage.getPublicUrl(storedPath).data.publicUrl;
+          const {data:signedData} = await storage.createSignedUrl(storedPath,3600);
+          imageFallback = signedData?.signedUrl || null;
         }
-        return {...post,image,ratings:post.ratings || []};
+        return {...post,image,imageFallback,ratings:post.ratings || []};
       }));
       setPosts(visiblePosts);
     } finally { setCommunityLoading(false); }
@@ -295,7 +298,13 @@ export default function App() {
               <View style={styles.communityNotice}><Text style={styles.communityNoticeText}>Las publicaciones y calificaciones se comparten con otros artistas. Apoya el trabajo de la comunidad con respeto.</Text></View>
               <Text style={styles.listTitle}>Muro creativo · {posts.length}</Text>
               {communityLoading?<ActivityIndicator color="#D6A5FF" style={{margin:25}}/>:posts.length===0?<View style={styles.empty}><Text style={styles.emptyIcon}>✧</Text><Text style={styles.emptyTitle}>El muro está esperando tu primera obra</Text><Text style={styles.muted}>Publica una foto para comenzar.</Text></View>:posts.map(post=><View key={post.id} style={styles.postCard}>
-                {post.image ? <Image source={{uri:post.image}} style={styles.postImage} resizeMode="cover" onError={()=>setPosts(old=>old.map(p=>p.id===post.id?{...p,image:null}:p))}/> : <View style={[styles.postImage,styles.imageUnavailable]}><Text style={styles.photoPlaceholderIcon}>✧</Text><Text style={styles.muted}>No se pudo cargar la imagen</Text></View>}
+                {post.image ? <Image source={{uri:post.image}} style={styles.postImage} resizeMode="cover" onError={()=>{
+                  if(post.imageFallback && post.image!==post.imageFallback) {
+                    setPosts(old=>old.map(p=>p.id===post.id?{...p,image:post.imageFallback,imageFallback:null}:p));
+                  } else {
+                    setPosts(old=>old.map(p=>p.id===post.id?{...p,image:null}:p));
+                  }
+                }}/> : <View style={[styles.postImage,styles.imageUnavailable]}><Text style={styles.photoPlaceholderIcon}>✧</Text><Text style={styles.muted}>Imagen no disponible</Text><Text style={styles.ratingHint}>Vuelve a cargar la publicación</Text></View>}
                 <Text style={styles.savedCategory}>{post.category}</Text>
                 {post.caption?<Text style={styles.savedText}>{post.caption}</Text>:null}
                 <Text style={styles.ratingLabel}>Califica esta creación</Text>
@@ -452,7 +461,7 @@ const styles=StyleSheet.create({
   actionText:{fontSize:12,fontWeight:'700',color:'#D6A5FF'},
   deleteText:{fontSize:12,fontWeight:'700',color:'#E6A2A2'},
   warning:{color:'#F0B5B5',fontSize:12,lineHeight:18,marginTop:12},
-  nav:{flexDirection:'row',backgroundColor:'#1B1325',borderTopWidth:1,borderColor:'#382844',paddingTop:9,paddingBottom:Platform.OS==='ios'?4:9},
+  nav:{flexDirection:'row',backgroundColor:'#1B1325',borderTopWidth:1,borderColor:'#382844',paddingTop:9,paddingBottom:Platform.OS==='ios'?5:30,minHeight:Platform.OS==='android'?88:62,elevation:14},
   navItem:{flex:1,alignItems:'center',justifyContent:'center',paddingVertical:4},
   navIcon:{fontSize:19,color:'#8F809C'},
   navLabel:{fontSize:10,color:'#9F90AC',marginTop:3,fontWeight:'700'},
