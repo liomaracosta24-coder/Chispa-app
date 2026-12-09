@@ -28,7 +28,7 @@
 - [ ] Preparar capturas de pantalla, icono de tienda de 512 × 512 px, descripción corta y descripción completa.
 - [ ] Publicar política de privacidad en URL pública y añadir la URL de eliminación de cuenta en Play Console.
 - [ ] Completar Seguridad de los datos, clasificación de contenido, público objetivo, anuncios y acceso a la app.
-- [ ] Verificar el nivel de API objetivo exigido en la fecha de envío.
+- [x] Expo SDK 58 está configurado para target Android API 36 según la referencia oficial de Expo; volver a comprobar el manifiesto del AAB final antes del envío.
 - [ ] Confirmar los requisitos de pruebas cerradas aplicables al tipo y antigüedad de la cuenta de desarrollador.
 
 ## Build y publicación
