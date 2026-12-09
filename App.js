@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform, SafeAreaView,
+  ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, SafeAreaView,
   ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, Image,
   TouchableOpacity, View
 } from 'react-native';
@@ -57,6 +57,8 @@ export default function App() {
   const [authMode,setAuthMode] = useState('login');
   const [authMessage,setAuthMessage] = useState('');
   const [communityLoading,setCommunityLoading] = useState(false);
+  const [notice,setNotice] = useState(null);
+  const showNotice = (title,message) => setNotice({title,message});
 
   useEffect(() => {
     let mounted = true;
@@ -71,8 +73,8 @@ export default function App() {
 
   const authenticate = async () => {
     const cleanEmail = email.trim().toLowerCase();
-    if(!cleanEmail || !password) { Alert.alert('Faltan datos','Escribe tu correo y contraseña.'); return; }
-    if(password.length < 6) { Alert.alert('Contraseña corta','Usa al menos 6 caracteres.'); return; }
+    if(!cleanEmail || !password) { showNotice('Faltan datos','Escribe tu correo y contraseña.'); return; }
+    if(password.length < 6) { showNotice('Contraseña corta','Usa al menos 6 caracteres.'); return; }
     setAuthBusy(true); setAuthMessage('');
     try {
       const response = authMode === 'signup'
@@ -105,12 +107,12 @@ export default function App() {
   };
 
   useEffect(() => {
-    loadCommunity().catch(error => Alert.alert('Comunidad','No se pudieron cargar las publicaciones: '+error.message));
+    loadCommunity().catch(error => showNotice('Comunidad','No se pudieron cargar las publicaciones. Inténtalo de nuevo.'));
   },[session]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([AsyncStorage.getItem(STORAGE_KEY),AsyncStorage.getItem(POSTS_KEY)]).then(([raw,rawPosts]) => {
+    AsyncStorage.getItem(STORAGE_KEY).then(raw => {
       if (!active) return;
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -133,15 +135,15 @@ export default function App() {
   const choosePhoto = async (camera=false) => {
     try {
       const permission = camera ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if(!permission.granted){Alert.alert('Permiso necesario','Debes permitir el acceso para continuar.');return;}
+      if(!permission.granted){showNotice('Permiso necesario','Debes permitir el acceso para continuar.');return;}
       const options={mediaTypes:['images'],allowsEditing:true,aspect:[4,5],quality:0.75};
       const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
       if(!result.canceled && result.assets?.[0]?.uri) setPostImage(result.assets[0].uri);
-    } catch(e){Alert.alert('No se pudo abrir la cámara','Inténtalo nuevamente.');}
+    } catch(e){showNotice('No se pudo abrir la cámara','Inténtalo nuevamente.');}
   };
   const publishPost = async () => {
-    if(!postImage){Alert.alert('Agrega una foto','Toma una foto o elige una imagen de tu galería.');return;}
-    if(!session){Alert.alert('Inicia sesión','Entra a tu cuenta para publicar.');return;}
+    if(!postImage){showNotice('Agrega una foto','Toma una foto o elige una imagen de tu galería.');return;}
+    if(!session){showNotice('Inicia sesión','Entra a tu cuenta para publicar.');return;}
     setAuthBusy(true);
     try {
       const response = await fetch(postImage);
@@ -156,13 +158,13 @@ export default function App() {
       if(insertError) throw insertError;
       setPostImage(null);setPostCaption('');
       await loadCommunity();
-      Alert.alert('¡Publicado!','Tu creación ya está en la comunidad.');
+      showNotice('¡Publicado!','Tu creación ya está en la comunidad.');
     } catch(error) {
-      Alert.alert('No se pudo publicar',error.message || 'Inténtalo de nuevo.');
+      showNotice('No se pudo publicar',error.message || 'Inténtalo de nuevo.');
     } finally { setAuthBusy(false); }
   };
   const ratePost = async (id,score) => {
-    if(!session){Alert.alert('Inicia sesión','Entra a tu cuenta para calificar.');return;}
+    if(!session){showNotice('Inicia sesión','Entra a tu cuenta para calificar.');return;}
     try {
       const {error} = await supabase.from('ratings').upsert(
         {post_id:id,user_id:session.user.id,score},
@@ -171,7 +173,7 @@ export default function App() {
       if(error) throw error;
       await loadCommunity();
     } catch(error) {
-      Alert.alert('No se pudo calificar',error.message || 'Inténtalo de nuevo.');
+      showNotice('No se pudo calificar','No se pudo guardar tu calificación. Revisa tu conexión e inténtalo otra vez.');
     }
   };
   const makeIdea = () => {
@@ -184,15 +186,15 @@ export default function App() {
   const saveIdea = () => {
     if (!result) return;
     if (saved.some(item => item.text === result)) {
-      Alert.alert('Ya está guardada','Esta idea ya está en tu cuaderno.');
+      showNotice('Ya está guardada','Esta idea ya está en tu cuaderno.');
       return;
     }
     setSaved([{id:String(Date.now()),text:result,category:resultCategory,date:new Date().toISOString()},...saved]);
-    Alert.alert('Guardada','Tu idea ya está en Mi cuaderno. ✨');
+    showNotice('Guardada','Tu idea ya está en Mi cuaderno. ✨');
   };
   const addNote = () => {
     const value=note.trim();
-    if(!value) { Alert.alert('Escribe tu idea','Añade una frase antes de guardarla.'); return; }
+    if(!value) { showNotice('Escribe tu idea','Añade una frase antes de guardarla.'); return; }
     setSaved([{id:String(Date.now()),text:value,category:'Idea propia',date:new Date().toISOString()},...saved]);
     setNote('');
   };
@@ -201,7 +203,7 @@ export default function App() {
     {text:'Eliminar',style:'destructive',onPress:()=>setSaved(old=>old.filter(item=>item.id!==id))}
   ]);
   const shareIdea = async text => {
-    try { await Share.share({message:text+' — CHISPA'}); } catch(e) { Alert.alert('No se pudo compartir','Inténtalo de nuevo.'); }
+    try { await Share.share({message:text+' — CHISPA'}); } catch(e) { showNotice('No se pudo compartir','Inténtalo de nuevo.'); }
   };
   const filtered = useMemo(()=>saved.filter(item=>item.text.toLowerCase().includes(search.toLowerCase())),[saved,search]);
   const button = (label,action,secondary=false) => (
@@ -281,7 +283,7 @@ export default function App() {
               <View style={styles.communityNotice}><Text style={styles.communityNoticeText}>Las publicaciones y calificaciones se comparten con otros artistas. Apoya el trabajo de la comunidad con respeto.</Text></View>
               <Text style={styles.listTitle}>Muro creativo · {posts.length}</Text>
               {communityLoading?<ActivityIndicator color="#D6A5FF" style={{margin:25}}/>:posts.length===0?<View style={styles.empty}><Text style={styles.emptyIcon}>✧</Text><Text style={styles.emptyTitle}>El muro está esperando tu primera obra</Text><Text style={styles.muted}>Publica una foto para comenzar.</Text></View>:posts.map(post=><View key={post.id} style={styles.postCard}>
-                <Image source={{uri:post.image}} style={styles.postImage}/>
+                {post.image ? <Image source={{uri:post.image}} style={styles.postImage} resizeMode="cover" onError={()=>setPosts(old=>old.map(p=>p.id===post.id?{...p,image:null}:p))}/> : <View style={[styles.postImage,styles.imageUnavailable]}><Text style={styles.photoPlaceholderIcon}>✧</Text><Text style={styles.muted}>No se pudo cargar la imagen</Text></View>}
                 <Text style={styles.savedCategory}>{post.category}</Text>
                 {post.caption?<Text style={styles.savedText}>{post.caption}</Text>:null}
                 <Text style={styles.ratingLabel}>Califica esta creación</Text>
@@ -314,7 +316,7 @@ export default function App() {
                 <Text style={styles.exerciseText}>{EXERCISES[exerciseIndex].body}</Text>
                 <View style={styles.tip}><Text style={styles.tipText}>✦  Consejo: no busques hacerlo perfecto. Busca empezar.</Text></View>
                 {button('Siguiente reto →',()=>setExerciseIndex((exerciseIndex+1)%EXERCISES.length))}
-                {button('Guardar este reto',()=>{const ex=EXERCISES[exerciseIndex];setSaved([{id:String(Date.now()),text:ex.title+': '+ex.body,category:'Reto creativo',date:new Date().toISOString()},...saved]);Alert.alert('Reto guardado','Lo encontrarás en tu cuaderno.');},true)}
+                {button('Guardar este reto',()=>{const ex=EXERCISES[exerciseIndex];setSaved([{id:String(Date.now()),text:ex.title+': '+ex.body,category:'Reto creativo',date:new Date().toISOString()},...saved]);showNotice('Reto guardado','Lo encontrarás en tu cuaderno.');},true)}
               </View>
               <Text style={styles.smallPrint}>Puedes repetir cualquier reto las veces que quieras.</Text>
             </>}
@@ -344,7 +346,7 @@ export default function App() {
 }
 
 const styles=StyleSheet.create({
-  safe:{flex:1,backgroundColor:'#130D1D'},
+  safe:{flex:1,backgroundColor:'#130D1D'},\n  noticeOverlay:{flex:1,backgroundColor:'rgba(8,4,13,0.78)',justifyContent:'center',alignItems:'center',padding:28},\n  noticeCard:{width:'100%',backgroundColor:'#24182F',borderRadius:22,padding:22,borderWidth:1,borderColor:'#6A4B80'},\n  noticeTitle:{fontSize:19,fontWeight:'800',color:'#FFF',marginBottom:10},\n  noticeMessage:{fontSize:14,lineHeight:22,color:'#D8CBE2'},\n  noticeButton:{backgroundColor:'#D6A5FF',paddingVertical:13,borderRadius:13,alignItems:'center',marginTop:20},\n  noticeButtonText:{color:'#24152F',fontWeight:'800'},\n  imageUnavailable:{alignItems:'center',justifyContent:'center'},
   authSwitch:{color:'#D6A5FF',fontWeight:'700',textAlign:'center',marginTop:16,padding:8},
   container:{flex:1,backgroundColor:'#130D1D'},
   header:{paddingHorizontal:22,paddingTop:10,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
