@@ -6,6 +6,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
+import { supabase } from './supabase';
 
 const STORAGE_KEY = '@chispa/ideas/v1';
 const POSTS_KEY = '@chispa/community/posts/v1';
@@ -49,6 +50,59 @@ export default function App() {
   const [postImage,setPostImage] = useState(null);
   const [postCaption,setPostCaption] = useState('');
   const [postCategory,setPostCategory] = useState('Dibujo');
+  const [session,setSession] = useState(null);
+  const [authBusy,setAuthBusy] = useState(false);
+  const [email,setEmail] = useState('');
+  const [password,setPassword] = useState('');
+  const [authMode,setAuthMode] = useState('login');
+  const [authMessage,setAuthMessage] = useState('');
+  const [communityLoading,setCommunityLoading] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(({data:{session:currentSession}}) => {
+      if(mounted) setSession(currentSession);
+    }).catch(() => {});
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event,currentSession) => {
+      setSession(currentSession);
+    });
+    return () => { mounted = false; subscription.unsubscribe(); };
+  }, []);
+
+  const authenticate = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if(!cleanEmail || !password) { Alert.alert('Faltan datos','Escribe tu correo y contraseña.'); return; }
+    if(password.length < 6) { Alert.alert('Contraseña corta','Usa al menos 6 caracteres.'); return; }
+    setAuthBusy(true); setAuthMessage('');
+    try {
+      const response = authMode === 'signup'
+        ? await supabase.auth.signUp({email:cleanEmail,password})
+        : await supabase.auth.signInWithPassword({email:cleanEmail,password});
+      if(response.error) throw response.error;
+      if(authMode === 'signup' && !response.data.session) {
+        setAuthMessage('Cuenta creada. Revisa tu correo para confirmar el registro y luego inicia sesión.');
+      } else {
+        setAuthMessage('Sesión iniciada correctamente.');
+      }
+    } catch(error) {
+      setAuthMessage(error.message || 'No se pudo completar el acceso.');
+    } finally { setAuthBusy(false); }
+  };
+
+  const loadCommunity = async () => {
+    setCommunityLoading(true);
+    try {
+      const {data,error} = await supabase.from('posts')
+        .select('id,user_id,image_path,caption,category,created_at,ratings(id,user_id,score)')
+        .order('created_at',{ascending:false});
+      if(error) throw error;
+      setPosts((data || []).map(post => ({
+        ...post,
+        image:supabase.storage.from('community').getPublicUrl(post.image_path).data.publicUrl,
+        ratings:post.ratings || []
+      })));
+    } finally { setCommunityLoading(false); }
+  };
 
   useEffect(() => {
     let active = true;
@@ -81,12 +135,41 @@ export default function App() {
       if(!result.canceled && result.assets?.[0]?.uri) setPostImage(result.assets[0].uri);
     } catch(e){Alert.alert('No se pudo abrir la cámara','Inténtalo nuevamente.');}
   };
-  const publishPost = () => {
+  const publishPost = async () => {
     if(!postImage){Alert.alert('Agrega una foto','Toma una foto o elige una imagen de tu galería.');return;}
-    setPosts(old=>[{id:String(Date.now()),image:postImage,caption:postCaption.trim(),category:postCategory,createdAt:new Date().toISOString(),ratings:[]},...old]);
-    setPostImage(null);setPostCaption('');setPage('Comunidad');
+    if(!session){Alert.alert('Inicia sesión','Entra a tu cuenta para publicar.');return;}
+    setAuthBusy(true);
+    try {
+      const response = await fetch(postImage);
+      const imageData = await response.arrayBuffer();
+      const path = session.user.id+'/'+Date.now()+'.jpg';
+      const {error:uploadError} = await supabase.storage.from('community')
+        .upload(path,imageData,{contentType:'image/jpeg',upsert:false});
+      if(uploadError) throw uploadError;
+      const {error:insertError} = await supabase.from('posts').insert({
+        user_id:session.user.id,image_path:path,caption:postCaption.trim(),category:postCategory
+      });
+      if(insertError) throw insertError;
+      setPostImage(null);setPostCaption('');
+      await loadCommunity();
+      Alert.alert('¡Publicado!','Tu creación ya está en la comunidad.');
+    } catch(error) {
+      Alert.alert('No se pudo publicar',error.message || 'Inténtalo de nuevo.');
+    } finally { setAuthBusy(false); }
   };
-  const ratePost = (id,score) => setPosts(old=>old.map(post=>post.id===id?{...post,ratings:[...(post.ratings||[]).filter(r=>r.device!=='local'),{device:'local',score}]}:post));
+  const ratePost = async (id,score) => {
+    if(!session){Alert.alert('Inicia sesión','Entra a tu cuenta para calificar.');return;}
+    try {
+      const {error} = await supabase.from('ratings').upsert(
+        {post_id:id,user_id:session.user.id,score},
+        {onConflict:'post_id,user_id'}
+      );
+      if(error) throw error;
+      await loadCommunity();
+    } catch(error) {
+      Alert.alert('No se pudo calificar',error.message || 'Inténtalo de nuevo.');
+    }
+  };
   const makeIdea = () => {
     const pool = PROMPTS[category] || PROMPTS.Todas;
     const prompt = pool[Math.floor(Math.random()*pool.length)];
@@ -157,7 +240,27 @@ export default function App() {
             </>}
             {page==='Comunidad' && <>
               {heading('Comunidad creativa','Comparte lo que haces. Cada creación merece un espacio.')}
-              <View style={styles.noteCard}>
+              {!session ? <View style={styles.noteCard}>
+                <Text style={styles.label}>{authMode==='signup'?'Crear cuenta para participar':'Inicia sesión para participar'}</Text>
+                <Text style={styles.muted}>Puedes seguir usando ideas y retos sin registrarte. Para publicar y calificar, necesitas una cuenta.</Text>
+                <Text style={styles.label}>Correo electrónico</Text>
+                <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" placeholder="tu@correo.com" placeholderTextColor="#8F829E" style={styles.input}/>
+                <Text style={styles.label}>Contraseña</Text>
+                <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder="Mínimo 6 caracteres" placeholderTextColor="#8F829E" style={styles.input}/>
+                {authMessage!==''?<Text style={styles.warning}>{authMessage}</Text>:null}
+                <TouchableOpacity style={styles.button} onPress={authenticate} disabled={authBusy}>
+                  {authBusy?<ActivityIndicator color="#24152F"/>:<Text style={styles.buttonText}>{authMode==='signup'?'Crear cuenta':'Iniciar sesión'}</Text>}
+                </TouchableOpacity>
+                <TouchableOpacity onPress={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>
+                  <Text style={styles.authSwitch}>{authMode==='signup'?'¿Ya tienes cuenta? Inicia sesión':'¿No tienes cuenta? Regístrate'}</Text>
+                </TouchableOpacity>
+              </View> : <View style={styles.communityNotice}>
+                <Text style={styles.communityNoticeText}>Sesión iniciada: {session.user.email || 'artista'} </Text>
+                <TouchableOpacity onPress={async()=>{await supabase.auth.signOut();setAuthMessage('');}}>
+                  <Text style={styles.authSwitch}>Cerrar sesión</Text>
+                </TouchableOpacity>
+              </View>}
+              {session ? <View style={styles.noteCard}>
                 <Text style={styles.label}>Publica una creación</Text>
                 <View style={styles.photoActions}>
                   <TouchableOpacity style={styles.photoButton} onPress={()=>choosePhoto(true)}><Text style={styles.photoButtonText}>📷 Tomar foto</Text></TouchableOpacity>
@@ -169,17 +272,17 @@ export default function App() {
                   {CATEGORIES.filter(x=>x!=='Todas').map(item=><TouchableOpacity key={item} onPress={()=>setPostCategory(item)} style={[styles.chip,postCategory===item&&styles.chipActive]}><Text style={[styles.chipText,postCategory===item&&styles.chipTextActive]}>{item}</Text></TouchableOpacity>)}
                 </ScrollView>
                 <TextInput value={postCaption} onChangeText={setPostCaption} placeholder="Cuéntanos sobre tu creación..." placeholderTextColor="#8F829E" style={[styles.input,styles.multiline]} multiline maxLength={240}/>
-                {button('Publicar creación ✨',publishPost)}
-              </View>
-              <View style={styles.communityNotice}><Text style={styles.communityNoticeText}>Esta primera prueba guarda publicaciones en este teléfono. Para compartirlas y recibir calificaciones de otros usuarios, conectaremos una base de datos y cuentas.</Text></View>
+                {button(authBusy?'Publicando...':'Publicar creación ✨',publishPost)}
+              </View> : null}
+              <View style={styles.communityNotice}><Text style={styles.communityNoticeText}>Las publicaciones y calificaciones se comparten con otros artistas. Apoya el trabajo de la comunidad con respeto.</Text></View>
               <Text style={styles.listTitle}>Muro creativo · {posts.length}</Text>
-              {posts.length===0?<View style={styles.empty}><Text style={styles.emptyIcon}>✧</Text><Text style={styles.emptyTitle}>El muro está esperando tu primera obra</Text><Text style={styles.muted}>Publica una foto para comenzar.</Text></View>:posts.map(post=><View key={post.id} style={styles.postCard}>
+              {communityLoading?<ActivityIndicator color="#D6A5FF" style={{margin:25}}/>:posts.length===0?<View style={styles.empty}><Text style={styles.emptyIcon}>✧</Text><Text style={styles.emptyTitle}>El muro está esperando tu primera obra</Text><Text style={styles.muted}>Publica una foto para comenzar.</Text></View>:posts.map(post=><View key={post.id} style={styles.postCard}>
                 <Image source={{uri:post.image}} style={styles.postImage}/>
                 <Text style={styles.savedCategory}>{post.category}</Text>
                 {post.caption?<Text style={styles.savedText}>{post.caption}</Text>:null}
                 <Text style={styles.ratingLabel}>Califica esta creación</Text>
-                <View style={styles.stars}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} onPress={()=>ratePost(post.id,n)}><Text style={styles.star}>{(post.ratings||[]).some(r=>r.device==='local'&&r.score>=n)?'★':'☆'}</Text></TouchableOpacity>)}</View>
-                <Text style={styles.ratingHint}>{(post.ratings||[]).some(r=>r.device==='local')?'Tu calificación: '+post.ratings.find(r=>r.device==='local').score+'/5':'Calificación local de prueba'}</Text>
+                <View style={styles.stars}>{[1,2,3,4,5].map(n=><TouchableOpacity key={n} onPress={()=>ratePost(post.id,n)}><Text style={styles.star}>{(post.ratings||[]).some(r=>session && r.user_id===session.user.id && r.score>=n)?'★':'☆'}</Text></TouchableOpacity>)}</View>
+                <Text style={styles.ratingHint}>{(post.ratings||[]).length ? 'Promedio: '+((post.ratings.reduce((sum,r)=>sum+r.score,0)/post.ratings.length).toFixed(1))+'/5 · '+post.ratings.length+' calificaciones' : 'Sé el primero en calificar'}</Text>
               </View>)}
             </>}
             {page==='Ideas' && <>
@@ -238,6 +341,7 @@ export default function App() {
 
 const styles=StyleSheet.create({
   safe:{flex:1,backgroundColor:'#130D1D'},
+  authSwitch:{color:'#D6A5FF',fontWeight:'700',textAlign:'center',marginTop:16,padding:8},
   container:{flex:1,backgroundColor:'#130D1D'},
   header:{paddingHorizontal:22,paddingTop:10,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
   logo:{fontSize:29,fontWeight:'900',letterSpacing:3,color:'#FFF'},
