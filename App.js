@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, SafeAreaView,
+  ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, SafeAreaView,
   ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, Image,
   TouchableOpacity, View
 } from 'react-native';
@@ -222,6 +222,8 @@ export default function App() {
   const [authMessage,setAuthMessage] = useState('');
   const [communityLoading,setCommunityLoading] = useState(false);
   const [notice,setNotice] = useState(null);
+  const [deleteConfirm,setDeleteConfirm] = useState(false);
+  const [deletingAccount,setDeletingAccount] = useState(false);
   const showNotice = (title,message) => setNotice({title,message});
 
   useEffect(() => {
@@ -253,6 +255,26 @@ export default function App() {
     } catch(error) {
       setAuthMessage(error.message || 'No se pudo completar el acceso.');
     } finally { setAuthBusy(false); }
+  };
+
+  const deleteAccount = async () => {
+    if(!session) return;
+    setDeletingAccount(true);
+    try {
+      const {error} = await supabase.functions.invoke('delete-user');
+      if(error) throw error;
+      await supabase.auth.signOut();
+      setSession(null);
+      setPassword('');
+      setEmail('');
+      setAuthMessage('');
+      setDeleteConfirm(false);
+      showNotice('Cuenta eliminada','Tu cuenta, publicaciones, calificaciones e imágenes asociadas fueron eliminadas.');
+    } catch(error) {
+      showNotice('No se pudo eliminar la cuenta',error.message || 'Inténtalo de nuevo o contacta al soporte.');
+    } finally {
+      setDeletingAccount(false);
+    }
   };
 
   const loadCommunity = async () => {
@@ -457,6 +479,9 @@ export default function App() {
                 <TouchableOpacity onPress={async()=>{await supabase.auth.signOut();setAuthMessage('');}}>
                   <Text style={styles.authSwitch}>Cerrar sesión</Text>
                 </TouchableOpacity>
+                <TouchableOpacity onPress={()=>setDeleteConfirm(true)} disabled={deletingAccount}>
+                  <Text style={styles.deleteAccountText}>Eliminar mi cuenta y mis datos</Text>
+                </TouchableOpacity>
               </View>}
               {session ? <View style={styles.noteCard}>
                 <Text style={styles.label}>Publica una creación</Text>
@@ -550,6 +575,20 @@ export default function App() {
             </View>
           </View>
         </Modal>
+        <Modal visible={deleteConfirm} transparent animationType="fade" onRequestClose={()=>!deletingAccount&&setDeleteConfirm(false)}>
+          <View style={styles.noticeOverlay}>
+            <View style={styles.noticeCard}>
+              <Text style={styles.noticeTitle}>¿Eliminar tu cuenta?</Text>
+              <Text style={styles.noticeMessage}>Esta acción es permanente. Se eliminarán tu cuenta de CHISPA, tus publicaciones, calificaciones e imágenes de Comunidad. Las ideas guardadas localmente en este teléfono no se eliminarán.</Text>
+              <TouchableOpacity style={[styles.noticeButton,styles.dangerButton]} onPress={deleteAccount} disabled={deletingAccount}>
+                {deletingAccount?<ActivityIndicator color="#FFFFFF"/>:<Text style={styles.dangerButtonText}>Sí, eliminar mi cuenta</Text>}
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.cancelDeleteButton} onPress={()=>setDeleteConfirm(false)} disabled={deletingAccount}>
+                <Text style={styles.noticeButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
     </SafeAreaView>
   );
 }
@@ -562,6 +601,10 @@ const styles=StyleSheet.create({
   noticeMessage:{fontSize:14,lineHeight:22,color:'#D8CBE2'},
   noticeButton:{backgroundColor:'#D6A5FF',paddingVertical:13,borderRadius:13,alignItems:'center',marginTop:20},
   noticeButtonText:{color:'#24152F',fontWeight:'800'},
+  dangerButton:{backgroundColor:'#9F3F58'},
+  dangerButtonText:{color:'#FFFFFF',fontWeight:'800'},
+  cancelDeleteButton:{backgroundColor:'#3B2A4A',paddingVertical:13,borderRadius:13,alignItems:'center',marginTop:10},
+  deleteAccountText:{color:'#E6A2A2',fontWeight:'700',textAlign:'center',marginTop:12,padding:8},
   imageUnavailable:{alignItems:'center',justifyContent:'center'},
   authSwitch:{color:'#D6A5FF',fontWeight:'700',textAlign:'center',marginTop:16,padding:8},
   container:{flex:1,backgroundColor:'#130D1D'},
