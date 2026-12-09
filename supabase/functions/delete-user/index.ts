@@ -1,6 +1,8 @@
 // Supabase Edge Function: delete-user
-// Deploy with: supabase functions deploy delete-user
-// Set SUPABASE_SERVICE_ROLE_KEY as a function secret. Never put it in the app.
+// Supports both legacy ANON/SERVICE_ROLE keys and the newer
+// PUBLISHABLE_KEYS/SECRET_KEYS environment variables.
+// Never place a secret/service-role key in the mobile app.
+
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -8,6 +10,22 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+function readSupabaseKey(legacyName: string, modernName: string): string | null {
+  const legacy = Deno.env.get(legacyName);
+  if (legacy) return legacy;
+
+  const modern = Deno.env.get(modernName);
+  if (!modern) return null;
+
+  try {
+    const parsed = JSON.parse(modern);
+    const defaultKey = parsed?.default;
+    return typeof defaultKey === "string" && defaultKey.length > 0 ? defaultKey : null;
+  } catch {
+    return null;
+  }
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -26,11 +44,17 @@ Deno.serve(async (req: Request) => {
     });
   }
 
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-  const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!serviceRoleKey) {
-    return new Response(JSON.stringify({ error: "Server is not configured" }), {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = readSupabaseKey("SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEYS");
+  const serviceRoleKey = readSupabaseKey("SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEYS");
+
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+    console.error("delete-user configuration missing", {
+      hasUrl: Boolean(supabaseUrl),
+      hasUserKey: Boolean(anonKey),
+      hasAdminKey: Boolean(serviceRoleKey),
+    });
+    return new Response(JSON.stringify({ error: "Server configuration is incomplete. Check Supabase Edge Function environment keys." }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
