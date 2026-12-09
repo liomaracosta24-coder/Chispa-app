@@ -362,7 +362,7 @@ const styles=StyleSheet.create({
   noticeMessage:{fontSize:14,lineHeight:22,color:'#D8CBE2'},
   noticeButton:{backgroundColor:'#D6A5FF',paddingVertical:13,borderRadius:13,alignItems:'center',marginTop:20},
   noticeButtonText:{color:'#24152F',fontWeight:'800'},
-  imageUnavailable:{alignItems:'center',justifyContent:'center'},\n  noticeOverlay:{flex:1,backgroundColor:'rgba(8,4,13,0.78)',justifyContent:'center',alignItems:'center',padding:28},\n  noticeCard:{width:'100%',backgroundColor:'#24182F',borderRadius:22,padding:22,borderWidth:1,borderColor:'#6A4B80'},\n  noticeTitle:{fontSize:19,fontWeight:'800',color:'#FFF',marginBottom:10},\n  noticeMessage:{fontSize:14,lineHeight:22,color:'#D8CBE2'},\n  noticeButton:{backgroundColor:'#D6A5FF',paddingVertical:13,borderRadius:13,alignItems:'center',marginTop:20},\n  noticeButtonText:{color:'#24152F',fontWeight:'800'},\n  imageUnavailable:{alignItems:'center',justifyContent:'center'},
+  imageUnavailable:{alignItems:'center',justifyContent:'center'},
   authSwitch:{color:'#D6A5FF',fontWeight:'700',textAlign:'center',marginTop:16,padding:8},
   container:{flex:1,backgroundColor:'#130D1D'},
   header:{paddingHorizontal:22,paddingTop:10,paddingBottom:16,flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
