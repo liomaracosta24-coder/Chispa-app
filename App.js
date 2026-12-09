@@ -48,6 +48,7 @@ export default function App() {
   const [storageError,setStorageError] = useState(false);
   const [posts,setPosts] = useState([]);
   const [postImage,setPostImage] = useState(null);
+  const [postImageMime,setPostImageMime] = useState('image/jpeg');
   const [postCaption,setPostCaption] = useState('');
   const [postCategory,setPostCategory] = useState('Dibujo');
   const [session,setSession] = useState(null);
@@ -98,11 +99,18 @@ export default function App() {
         .select('id,user_id,image_path,caption,category,created_at,ratings(id,user_id,score)')
         .order('created_at',{ascending:false});
       if(error) throw error;
-      setPosts((data || []).map(post => ({
-        ...post,
-        image:supabase.storage.from('community').getPublicUrl(post.image_path).data.publicUrl,
-        ratings:post.ratings || []
-      })));
+      const visiblePosts = await Promise.all((data || []).map(async post => {
+        let image = null;
+        if (post.image_path) {
+          const storage = supabase.storage.from('community');
+          const {data:signedData,error:signedError} = await storage.createSignedUrl(post.image_path,3600);
+          image = !signedError && signedData?.signedUrl
+            ? signedData.signedUrl
+            : storage.getPublicUrl(post.image_path).data.publicUrl;
+        }
+        return {...post,image,ratings:post.ratings || []};
+      }));
+      setPosts(visiblePosts);
     } finally { setCommunityLoading(false); }
   };
 
@@ -136,7 +144,11 @@ export default function App() {
       if(!permission.granted){showNotice('Permiso necesario','Debes permitir el acceso para continuar.');return;}
       const options={mediaTypes:['images'],allowsEditing:true,aspect:[4,5],quality:0.75};
       const result = camera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
-      if(!result.canceled && result.assets?.[0]?.uri) setPostImage(result.assets[0].uri);
+      if(!result.canceled && result.assets?.[0]?.uri) {
+        const asset = result.assets[0];
+        setPostImage(asset.uri);
+        setPostImageMime(asset.mimeType || 'image/jpeg');
+      }
     } catch(e){showNotice('No se pudo abrir la cámara','Inténtalo nuevamente.');}
   };
   const publishPost = async () => {
@@ -145,16 +157,18 @@ export default function App() {
     setAuthBusy(true);
     try {
       const response = await fetch(postImage);
+      if (!response.ok) throw new Error('No se pudo leer el archivo de imagen del teléfono.');
       const imageData = await response.arrayBuffer();
-      const path = session.user.id+'/'+Date.now()+'.jpg';
+      const extension = postImageMime.split('/')[1]?.replace('jpeg','jpg') || 'jpg';
+      const path = session.user.id+'/'+Date.now()+'.'+extension;
       const {error:uploadError} = await supabase.storage.from('community')
-        .upload(path,imageData,{contentType:'image/jpeg',upsert:false});
+        .upload(path,imageData,{contentType:postImageMime,upsert:false});
       if(uploadError) throw uploadError;
       const {error:insertError} = await supabase.from('posts').insert({
         user_id:session.user.id,image_path:path,caption:postCaption.trim(),category:postCategory
       });
       if(insertError) throw insertError;
-      setPostImage(null);setPostCaption('');
+      setPostImage(null);setPostImageMime('image/jpeg');setPostCaption('');
       await loadCommunity();
       showNotice('¡Publicado!','Tu creación ya está en la comunidad.');
     } catch(error) {
