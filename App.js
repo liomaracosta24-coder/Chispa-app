@@ -474,6 +474,9 @@ export default function App() {
                 <TouchableOpacity onPress={()=>{setAuthMode(authMode==='signup'?'login':'signup');setAuthMessage('');}}>
                   <Text style={styles.authSwitch}>{authMode==='signup'?'¿Ya tienes cuenta? Inicia sesión':'¿No tienes cuenta? Regístrate'}</Text>
                 </TouchableOpacity>
+                <TouchableOpacity onPress={()=>Linking.openURL('https://liomaracosta24-coder.github.io/Chispa-app/privacy-policy.html')}>
+                  <Text style={styles.privacyLink}>Política de privacidad</Text>
+                </TouchableOpacity>
               </View> : <View style={styles.communityNotice}>
                 <Text style={styles.communityNoticeText}>Sesión iniciada: {session.user.email || 'artista'} </Text>
                 <TouchableOpacity onPress={async()=>{await supabase.auth.signOut();setAuthMessage('');}}>
@@ -605,6 +608,7 @@ const styles=StyleSheet.create({
   dangerButtonText:{color:'#FFFFFF',fontWeight:'800'},
   cancelDeleteButton:{backgroundColor:'#3B2A4A',paddingVertical:13,borderRadius:13,alignItems:'center',marginTop:10},
   deleteAccountText:{color:'#E6A2A2',fontWeight:'700',textAlign:'center',marginTop:12,padding:8},
+  privacyLink:{color:'#B9A6C8',fontSize:11,textAlign:'center',marginTop:12,textDecorationLine:'underline'},
   imageUnavailable:{alignItems:'center',justifyContent:'center'},
   authSwitch:{color:'#D6A5FF',fontWeight:'700',textAlign:'center',marginTop:16,padding:8},
   container:{flex:1,backgroundColor:'#130D1D'},
