@@ -264,7 +264,9 @@ export default function App() {
           const payload = await error.context?.json();
           if(payload?.detail) message = payload.detail;
           else if(payload?.error) message = payload.error;
-        } catch(_) {}
+        } catch(parseError) {
+          console.warn('No se pudo leer el detalle de la respuesta de delete-user.', parseError);
+        }
         throw new Error(message);
       }
       await supabase.auth.signOut();
