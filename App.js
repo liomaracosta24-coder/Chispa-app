@@ -474,7 +474,7 @@ const styles=StyleSheet.create({
   actionText:{fontSize:12,fontWeight:'700',color:'#D6A5FF'},
   deleteText:{fontSize:12,fontWeight:'700',color:'#E6A2A2'},
   warning:{color:'#F0B5B5',fontSize:12,lineHeight:18,marginTop:12},
-  nav:{flexDirection:'row',alignItems:'center',backgroundColor:'#1B1325',borderTopWidth:1,borderColor:'#49345B',paddingTop:0,paddingBottom:Platform.OS==='ios'?8:12,minHeight:69,elevation:16},
+  nav:{flexDirection:'row',alignItems:'center',backgroundColor:'#1B1325',borderTopWidth:1,borderColor:'#49345B',paddingTop:0,paddingBottom:Platform.OS==='ios'?8:12,minHeight:69,marginBottom:Platform.OS==='android'?30:0,elevation:16},
   navItem:{flex:1,minWidth:0,minHeight:54,alignItems:'center',justifyContent:'center',paddingHorizontal:2,paddingVertical:2},
   navIcon:{fontSize:21,color:'#A99AB5',lineHeight:25},
   navLabel:{fontSize:10,color:'#B7A9C2',marginTop:3,fontWeight:'700',textAlign:'center'},
