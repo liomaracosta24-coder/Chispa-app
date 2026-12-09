@@ -339,6 +339,17 @@ export default function App() {
           {nav.map(item=><TouchableOpacity key={item.id} onPress={()=>setPage(item.id)} style={styles.navItem} accessibilityRole="button" accessibilityState={{selected:page===item.id}}><Text style={[styles.navIcon,page===item.id&&styles.navSelected]}>{item.icon}</Text><Text style={[styles.navLabel,page===item.id&&styles.navSelected]}>{item.label}</Text><View style={[styles.navLine,page===item.id&&styles.navLineActive]}/></TouchableOpacity>)}
         </View>
       </View>
+        <Modal visible={!!notice} transparent animationType="fade" onRequestClose={()=>setNotice(null)}>
+          <View style={styles.noticeOverlay}>
+            <View style={styles.noticeCard}>
+              <Text style={styles.noticeTitle}>{notice?.title}</Text>
+              <Text style={styles.noticeMessage}>{notice?.message}</Text>
+              <TouchableOpacity style={styles.noticeButton} onPress={()=>setNotice(null)}>
+                <Text style={styles.noticeButtonText}>Entendido</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
     </SafeAreaView>
   );
 }
