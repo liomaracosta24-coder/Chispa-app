@@ -1,9 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, SafeAreaView,
-  ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, Image,
-  TouchableOpacity, View
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, SafeAreaView, ScrollView, Share, StatusBar, StyleSheet, Text, TextInput, Image, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from './supabase';
