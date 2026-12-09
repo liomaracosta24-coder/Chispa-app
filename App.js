@@ -105,11 +105,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if(session) {
-      loadCommunity().catch(error => Alert.alert('Comunidad','No se pudieron cargar las publicaciones: '+error.message));
-    } else {
-      setPosts([]);
-    }
+    loadCommunity().catch(error => Alert.alert('Comunidad','No se pudieron cargar las publicaciones: '+error.message));
   },[session]);
 
   useEffect(() => {
